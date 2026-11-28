@@ -222,6 +222,108 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
         return Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken));
     }
 
+    public async Task<MediaSearchPage> SearchByUserAsync(
+        int userId,
+        MediaSearchQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        await using var connection = new SqlConnection(_options.ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+
+        const string whereSql = """
+            m.[UserId] = @UserId
+            AND m.[Status] <> 'DELETED'
+            AND (@FileName IS NULL OR m.[FileName] LIKE N'%' + @FileName + N'%')
+            AND (@Comment IS NULL OR m.[Comment] LIKE N'%' + @Comment + N'%')
+            AND (@RecordedFrom IS NULL OR m.[RecordedAt] >= @RecordedFrom)
+            AND (@RecordedTo IS NULL OR m.[RecordedAt] <= @RecordedTo)
+            AND
+            (
+                (@SearchNumber IS NULL AND @Rating IS NULL)
+                OR EXISTS
+                (
+                    SELECT 1
+                    FROM [Rating] searchRating
+                    INNER JOIN [Registration] searchRegistration
+                        ON searchRegistration.[Id] = searchRating.[RegistrationId]
+                    WHERE searchRating.[MediaId] = m.[Id]
+                      AND (@SearchNumber IS NULL OR searchRegistration.[Number] LIKE N'%' + @SearchNumber + N'%')
+                      AND (@Rating IS NULL OR searchRating.[Rating] = @Rating)
+                )
+            )
+            AND
+            (
+                @Latitude IS NULL OR
+                6371.0 * 2 * ASIN(SQRT(
+                    POWER(SIN(RADIANS(CAST(g.[latitude] AS FLOAT) - @Latitude) / 2), 2) +
+                    COS(RADIANS(@Latitude)) * COS(RADIANS(CAST(g.[latitude] AS FLOAT))) *
+                    POWER(SIN(RADIANS(CAST(g.[longitude] AS FLOAT) - @Longitude) / 2), 2)
+                )) <= @RadiusKm
+            )
+            """;
+
+        var direction = query.SortingDescending ? "DESC" : "ASC";
+        const string registrationNumber = """
+            (SELECT MIN(reg.[Number])
+             FROM [Rating] sortRating
+             INNER JOIN [Registration] reg ON reg.[Id] = sortRating.[RegistrationId]
+             WHERE sortRating.[MediaId] = m.[Id])
+            """;
+        var orderSql = query.Sorting switch
+        {
+            "NUMBER" => $"CASE WHEN {registrationNumber} IS NULL THEN 1 ELSE 0 END, {registrationNumber} {direction}, m.[UploadedAt] DESC",
+            "RECORDED_AT" => $"m.[RecordedAt] {direction}, m.[UploadedAt] DESC",
+            "RATING" => $"(SELECT AVG(CAST(sortRating.[Rating] AS FLOAT)) FROM [Rating] sortRating WHERE sortRating.[MediaId] = m.[Id]) {direction}, m.[UploadedAt] DESC",
+            _ => "m.[UploadedAt] DESC"
+        };
+
+        await using var countCommand = new SqlCommand($"""
+            SELECT COUNT(*)
+            FROM [Media] m
+            LEFT JOIN [Geography] g ON g.[Id] = m.[LocationId]
+            WHERE {whereSql};
+            """, connection);
+        AddSearchParameters(countCommand, userId, query);
+        var totalCount = Convert.ToInt32(await countCommand.ExecuteScalarAsync(cancellationToken));
+
+        await using var command = new SqlCommand($"""
+            SELECT m.[Id], m.[UserId], m.[LocationId], m.[RecordedAt], m.[UploadedAt], m.[Comment], m.[Status], m.[MediaUrl], m.[FileName],
+                   g.[latitude], g.[longitude], COALESCE(a.[Status], 'NOT_REQUESTED')
+            FROM [Media] m
+            LEFT JOIN [Geography] g ON g.[Id] = m.[LocationId]
+            LEFT JOIN [MediaAnalysisJobs] a ON a.[MediaId] = m.[Id]
+            WHERE {whereSql}
+            ORDER BY {orderSql}, m.[Id] DESC
+            OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY;
+            """, connection);
+        AddSearchParameters(command, userId, query);
+        command.Parameters.Add(new SqlParameter("@Offset", SqlDbType.BigInt) { Value = (long)(query.Page - 1) * query.PageSize });
+        command.Parameters.Add(new SqlParameter("@PageSize", SqlDbType.Int) { Value = query.PageSize });
+
+        var items = new List<MediaFile>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            items.Add(ReadMedia(reader));
+        }
+
+        return new MediaSearchPage(items, totalCount);
+    }
+
+    private static void AddSearchParameters(SqlCommand command, int userId, MediaSearchQuery query)
+    {
+        command.Parameters.Add(new SqlParameter("@UserId", SqlDbType.Int) { Value = userId });
+        command.Parameters.Add(new SqlParameter("@SearchNumber", SqlDbType.NVarChar, 16) { Value = (object?)query.SearchNumber ?? DBNull.Value });
+        command.Parameters.Add(new SqlParameter("@FileName", SqlDbType.NVarChar, -1) { Value = (object?)query.FileName ?? DBNull.Value });
+        command.Parameters.Add(new SqlParameter("@Comment", SqlDbType.NVarChar, -1) { Value = (object?)query.Comment ?? DBNull.Value });
+        command.Parameters.Add(new SqlParameter("@Latitude", SqlDbType.Float) { Value = (object?)query.Latitude ?? DBNull.Value });
+        command.Parameters.Add(new SqlParameter("@Longitude", SqlDbType.Float) { Value = (object?)query.Longitude ?? DBNull.Value });
+        command.Parameters.Add(new SqlParameter("@RadiusKm", SqlDbType.Float) { Value = query.RadiusKm });
+        command.Parameters.Add(new SqlParameter("@RecordedFrom", SqlDbType.DateTime2) { Value = (object?)query.RecordedFrom?.UtcDateTime ?? DBNull.Value });
+        command.Parameters.Add(new SqlParameter("@RecordedTo", SqlDbType.DateTime2) { Value = (object?)query.RecordedTo?.UtcDateTime ?? DBNull.Value });
+        command.Parameters.Add(new SqlParameter("@Rating", SqlDbType.Int) { Value = (object?)query.Rating ?? DBNull.Value });
+    }
+
     public async Task<IReadOnlyDictionary<int, IReadOnlyList<string>>> GetRegistrationsByMediaIdsAsync(
         IReadOnlyCollection<int> mediaIds,
         CancellationToken cancellationToken = default)
