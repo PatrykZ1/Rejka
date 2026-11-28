@@ -51,6 +51,7 @@ services:
       - Authentication__Jwt__SigningKey=dGhpc19pc19hX3Zlcnlfc3Ryb25nX3NlY3JldF9rZXlfZm9yX2p3dF90b2tlbl8yNTZiaXRzIQ==
       - BlobStorage__ConnectionString=DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://blob:10000/devstoreaccount1;
       - BlobStorage__ContainerName=rejka-media
+      - BlobStorage__PublicEndpoint=http://localhost:10000
     networks:
       - rejka-local
     depends_on:

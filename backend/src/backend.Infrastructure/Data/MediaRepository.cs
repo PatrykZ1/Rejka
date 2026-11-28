@@ -722,7 +722,7 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
         return await command.ExecuteNonQueryAsync(cancellationToken) > 0;
     }
 
-    private static MediaFile ReadMedia(SqlDataReader reader)
+    internal static MediaFile ReadMedia(SqlDataReader reader)
     {
         var id = reader.GetInt32(0);
         var userId = reader.GetInt32(1);

@@ -2,6 +2,7 @@ using backend.Application.Authentication;
 using backend.Application.Features.Accounts;
 using backend.Application.Features.Media;
 using backend.Application.Interfaces.Analysis;
+using backend.Application.Interfaces.Admin;
 using backend.Application.Interfaces.Authentication;
 using backend.Application.Interfaces.Media;
 using backend.Application.Interfaces.Registrations;
@@ -42,6 +43,7 @@ public static class DependencyInjection
         // Database services
         services.AddSingleton<DatabaseInitializer>();
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IAdminRepository, AdminRepository>();
         services.AddScoped<IRefreshSessionStore, RefreshSessionStore>();
         services.AddScoped<IMediaRepository, MediaRepository>();
         services.AddScoped<IRegistrationRepository, RegistrationRepository>();

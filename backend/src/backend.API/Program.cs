@@ -47,6 +47,7 @@ builder.Services.AddInfrastructure(
     {
         options.ConnectionString = blobConnectionString;
         options.ContainerName = blobContainerName;
+        options.PublicEndpoint = builder.Configuration["BlobStorage:PublicEndpoint"];
     });
 
 builder.Services.AddAuthentication(options =>
