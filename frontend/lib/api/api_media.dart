@@ -201,12 +201,15 @@ class ApiMedia {
         "pageSize": pageSize,
       };
       final response = await _api.get(
-          apiUrlMediaContent, queryParameters: queryParameters);
+        apiUrlMediaContent,
+        queryParameters: queryParameters,
+      );
       final paginatedMediaResponse = PaginatedMediaResponse.fromJson(
-          response.data);
+        response.data,
+      );
 
       return paginatedMediaResponse;
-    } on DioException catch(e) {
+    } on DioException catch (e) {
       switch (e.response?.statusCode) {
         case 400:
           {

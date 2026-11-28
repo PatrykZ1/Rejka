@@ -4,19 +4,19 @@ import 'media_item.dart';
 
 class PaginatedMediaList {
   final List<MediaItem> items;
-  final int totalCount;
-  final int currentPage;
+  final int page;
+  final int total;
   final int totalPages;
 
   PaginatedMediaList({
     required this.items,
-    required this.totalCount,
-    required this.currentPage,
+    required this.page,
+    required this.total,
     required this.totalPages,
   });
   PaginatedMediaList.fromResponse(PaginatedMediaResponse response)
     : items = response.items.map((e) => MediaItem.fromResponse(e)).toList(),
-      totalCount = response.totalCount,
-      currentPage = response.currentPage,
+      page = response.page,
+      total = response.total,
       totalPages = response.totalPages;
 }

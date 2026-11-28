@@ -32,15 +32,15 @@ class _MediaListScreenState extends State<MediaListScreen> {
   }
 
   Future<PaginatedMediaList?> _fetchMediaList() async {
-      final response = await ApiMedia().getPagedMedia(
-        page: currentPage + 1,
-        pageSize: 10,
-        filter: filter,
-      );
-      if (response == null) {
-        return null;
-      }
-      return PaginatedMediaList.fromResponse(response);
+    final response = await ApiMedia().getPagedMedia(
+      page: currentPage + 1,
+      pageSize: 10,
+      filter: filter,
+    );
+    if (response == null) {
+      return null;
+    }
+    return PaginatedMediaList.fromResponse(response);
   }
 
   void _goToPage(int page) {
@@ -70,7 +70,11 @@ class _MediaListScreenState extends State<MediaListScreen> {
                 children: [
                   const Icon(Icons.error_outline, size: 48),
                   const SizedBox(height: 12),
-                  Text('Błąd przy wczytywaniu listy plików: ${snapshot.error.toString()}.', textAlign: TextAlign.center, softWrap: true),
+                  Text(
+                    'Błąd przy wczytywaniu listy plików: ${snapshot.error.toString()}.',
+                    textAlign: TextAlign.center,
+                    softWrap: true,
+                  ),
                   const SizedBox(height: 12),
                   ElevatedButton(
                     onPressed: () {
@@ -132,12 +136,33 @@ class _MediaListScreenState extends State<MediaListScreen> {
         }
 
         if (index == itemCount - 1) {
-          return _buildPaginationBar(list);
+          return (list.items.isNotEmpty)
+              ? _buildPaginationBar(list)
+              : _emptyMedia();
         }
 
         final item = list.items[index - 1];
         return _buildMediaTile(context, item);
       },
+    );
+  }
+
+  Widget _emptyMedia() {
+    return const Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SizedBox(height: 48),
+          Icon(Icons.image, size: 48, color: Colors.grey),
+          SizedBox(height: 8),
+          Text(
+            'Brak wgranych mediów.\nWgraj plik by pojawił się w bibliotece.',
+            textAlign: TextAlign.center,
+            softWrap: true,
+          ),
+        ],
+      ),
     );
   }
 
