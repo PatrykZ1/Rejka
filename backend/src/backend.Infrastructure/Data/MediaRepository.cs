@@ -1,6 +1,7 @@
 using System.Data;
 using System.Text;
 using backend.Application.Interfaces.Analysis;
+using backend.Application.Features.Media;
 using backend.Application.Interfaces.Media;
 using backend.Domain.Locations;
 using backend.Domain.Media;
@@ -23,6 +24,7 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
         MediaFile media,
         string action,
         DateTimeOffset occurredAt,
+        long fileSizeBytes,
         bool enqueueMediaAnalysis = false,
         CancellationToken cancellationToken = default)
     {
@@ -36,6 +38,48 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
 
         try
         {
+            if (fileSizeBytes <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(fileSizeBytes));
+            }
+
+            const string lockUserSql = """
+                SELECT [Id]
+                FROM [User] WITH (UPDLOCK, HOLDLOCK)
+                WHERE [Id] = @UserId;
+                """;
+            await using var lockUserCommand = new SqlCommand(lockUserSql, connection, transaction);
+            lockUserCommand.Parameters.Add(new SqlParameter("@UserId", SqlDbType.Int) { Value = media.UserId });
+            if (await lockUserCommand.ExecuteScalarAsync(cancellationToken) is null)
+            {
+                throw new InvalidOperationException("Cannot upload media for a missing user.");
+            }
+
+            const string unmeasuredSql = """
+                SELECT COUNT(*)
+                FROM [Media]
+                WHERE [UserId] = @UserId AND [Status] <> 'DELETED' AND [SizeBytes] IS NULL;
+                """;
+            await using var unmeasuredCommand = new SqlCommand(unmeasuredSql, connection, transaction);
+            unmeasuredCommand.Parameters.Add(new SqlParameter("@UserId", SqlDbType.Int) { Value = media.UserId });
+            if (Convert.ToInt32(await unmeasuredCommand.ExecuteScalarAsync(cancellationToken)) > 0)
+            {
+                throw new InvalidOperationException("Existing media sizes must be measured before uploading.");
+            }
+
+            const string usageSql = """
+                SELECT COALESCE(SUM([SizeBytes]), CAST(0 AS BIGINT))
+                FROM [Media]
+                WHERE [UserId] = @UserId AND [Status] <> 'DELETED';
+                """;
+            await using var usageCommand = new SqlCommand(usageSql, connection, transaction);
+            usageCommand.Parameters.Add(new SqlParameter("@UserId", SqlDbType.Int) { Value = media.UserId });
+            var currentUsageBytes = Convert.ToInt64(await usageCommand.ExecuteScalarAsync(cancellationToken));
+            if (fileSizeBytes > MediaUploadLimits.MaxUserStorageBytes - currentUsageBytes)
+            {
+                throw new MediaStorageLimitExceededException();
+            }
+
             int? locationId = null;
 
             if (media.Location is not null)
@@ -59,8 +103,8 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
             }
 
             const string insertMediaSql = """
-                INSERT INTO [Media] ([UserId], [LocationId], [RecordedAt], [UploadedAt], [Comment], [Status], [MediaUrl], [FileName])
-                VALUES (@UserId, @LocationId, @RecordedAt, @UploadedAt, @Comment, @Status, @MediaUrl, @FileName);
+                INSERT INTO [Media] ([UserId], [LocationId], [RecordedAt], [UploadedAt], [Comment], [Status], [MediaUrl], [FileName], [SizeBytes])
+                VALUES (@UserId, @LocationId, @RecordedAt, @UploadedAt, @Comment, @Status, @MediaUrl, @FileName, @SizeBytes);
                 SELECT CAST(SCOPE_IDENTITY() AS INT);
                 """;
 
@@ -73,6 +117,7 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
             mediaCmd.Parameters.Add(new SqlParameter("@Status", SqlDbType.NVarChar, 32) { Value = media.State.ToString().ToUpperInvariant() });
             mediaCmd.Parameters.Add(new SqlParameter("@MediaUrl", SqlDbType.NVarChar, 2048) { Value = (object?)media.MediaUrl ?? DBNull.Value });
             mediaCmd.Parameters.Add(new SqlParameter("@FileName", SqlDbType.NVarChar, 255) { Value = media.FileName });
+            mediaCmd.Parameters.Add(new SqlParameter("@SizeBytes", SqlDbType.BigInt) { Value = fileSizeBytes });
 
             var mediaIdObj = await mediaCmd.ExecuteScalarAsync(cancellationToken);
             if (mediaIdObj is not int mediaId)
@@ -112,6 +157,82 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
             await transaction.RollbackAsync(cancellationToken);
             throw;
         }
+    }
+
+    public async Task<IReadOnlyList<UserMediaSizeRecord>> GetMediaWithoutSizeAsync(
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var connection = new SqlConnection(_options.ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+
+        const string sql = """
+            SELECT [Id], [MediaUrl]
+            FROM [Media]
+            WHERE [UserId] = @UserId AND [Status] <> 'DELETED' AND [SizeBytes] IS NULL;
+            """;
+        await using var command = new SqlCommand(sql, connection);
+        command.Parameters.Add(new SqlParameter("@UserId", SqlDbType.Int) { Value = userId });
+
+        var records = new List<UserMediaSizeRecord>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            records.Add(new UserMediaSizeRecord(
+                reader.GetInt32(0),
+                reader.IsDBNull(1) ? null : reader.GetString(1)));
+        }
+
+        return records;
+    }
+
+    public async Task SetMediaSizeAsync(
+        int mediaId,
+        long fileSizeBytes,
+        CancellationToken cancellationToken = default)
+    {
+        await using var connection = new SqlConnection(_options.ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+
+        const string sql = """
+            UPDATE [Media]
+            SET [SizeBytes] = @SizeBytes
+            WHERE [Id] = @MediaId AND [Status] <> 'DELETED' AND [SizeBytes] IS NULL;
+            """;
+        await using var command = new SqlCommand(sql, connection);
+        command.Parameters.Add(new SqlParameter("@SizeBytes", SqlDbType.BigInt) { Value = fileSizeBytes });
+        command.Parameters.Add(new SqlParameter("@MediaId", SqlDbType.Int) { Value = mediaId });
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public async Task<long> GetStorageUsageByUserAsync(
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var connection = new SqlConnection(_options.ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+
+        const string sql = """
+            SELECT COUNT_BIG(CASE WHEN [SizeBytes] IS NULL THEN 1 END),
+                   COALESCE(SUM([SizeBytes]), CAST(0 AS BIGINT))
+            FROM [Media]
+            WHERE [UserId] = @UserId AND [Status] <> 'DELETED';
+            """;
+        await using var command = new SqlCommand(sql, connection);
+        command.Parameters.Add(new SqlParameter("@UserId", SqlDbType.Int) { Value = userId });
+
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
+        {
+            throw new InvalidOperationException("Failed to retrieve user media storage usage.");
+        }
+
+        if (reader.GetInt64(0) > 0)
+        {
+            throw new InvalidOperationException("Existing media sizes must be measured before calculating storage usage.");
+        }
+
+        return reader.GetInt64(1);
     }
 
     public async Task<MediaFile?> GetByIdAsync(int mediaId, CancellationToken cancellationToken = default)

@@ -1,15 +1,15 @@
 using System.Buffers;
 using System.Diagnostics;
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using backend.Application.Interfaces.Analysis;
+using backend.Application.Features.Media;
 using Microsoft.Extensions.Logging;
 
 namespace backend.Infrastructure.Analysis;
 
 public sealed class FfmpegVideoFrameExtractor : IVideoFrameExtractor
 {
-    private static readonly TimeSpan MaximumDuration = TimeSpan.FromHours(1);
+    private static readonly TimeSpan MaximumDuration = MediaUploadLimits.MaxVideoDuration;
     private const int ReadBufferSize = 64 * 1024;
     private readonly ILogger<FfmpegVideoFrameExtractor> _logger;
 
@@ -23,11 +23,13 @@ public sealed class FfmpegVideoFrameExtractor : IVideoFrameExtractor
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(videoPath);
-        var duration = await ProbeDurationAsync(videoPath, cancellationToken);
+        var duration = await FfmpegVideoProbe.ReadDurationAsync(videoPath, cancellationToken);
         if (duration > MaximumDuration)
         {
             throw new VideoDurationLimitExceededException(duration, MaximumDuration);
         }
+
+        _logger.LogDebug("Video duration is {Duration}.", duration);
 
         var startInfo = CreateProcessStartInfo("ffmpeg");
         startInfo.ArgumentList.Add("-hide_banner");
@@ -87,63 +89,6 @@ public sealed class FfmpegVideoFrameExtractor : IVideoFrameExtractor
                 process.Kill(entireProcessTree: true);
                 await process.WaitForExitAsync(CancellationToken.None);
             }
-        }
-    }
-
-    private async Task<TimeSpan> ProbeDurationAsync(string videoPath, CancellationToken cancellationToken)
-    {
-        var startInfo = CreateProcessStartInfo("ffprobe");
-        startInfo.ArgumentList.Add("-v");
-        startInfo.ArgumentList.Add("error");
-        startInfo.ArgumentList.Add("-show_entries");
-        startInfo.ArgumentList.Add("format=duration");
-        startInfo.ArgumentList.Add("-of");
-        startInfo.ArgumentList.Add("default=noprint_wrappers=1:nokey=1");
-        startInfo.ArgumentList.Add(videoPath);
-
-        using var process = new Process { StartInfo = startInfo };
-        if (!process.Start())
-        {
-            throw new InvalidOperationException("FFprobe could not be started.");
-        }
-
-        var standardOutputTask = process.StandardOutput.ReadToEndAsync();
-        var standardErrorTask = process.StandardError.ReadToEndAsync();
-        try
-        {
-            await process.WaitForExitAsync(cancellationToken);
-            var standardOutput = await standardOutputTask;
-            var standardError = await standardErrorTask;
-            if (process.ExitCode != 0)
-            {
-                throw new InvalidDataException(
-                    $"FFprobe could not read video metadata (exit code {process.ExitCode}): {standardError.Trim()}");
-            }
-
-            if (!double.TryParse(
-                standardOutput.Trim(),
-                NumberStyles.Float,
-                CultureInfo.InvariantCulture,
-                out var seconds)
-                || !double.IsFinite(seconds)
-                || seconds <= 0)
-            {
-                throw new InvalidDataException("FFprobe returned an invalid video duration.");
-            }
-
-            var duration = TimeSpan.FromSeconds(seconds);
-            _logger.LogDebug("Video duration is {Duration}.", duration);
-            return duration;
-        }
-        catch
-        {
-            if (!process.HasExited)
-            {
-                process.Kill(entireProcessTree: true);
-                await process.WaitForExitAsync(CancellationToken.None);
-            }
-
-            throw;
         }
     }
 

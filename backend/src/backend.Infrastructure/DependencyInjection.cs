@@ -53,6 +53,7 @@ public static class DependencyInjection
         services.AddScoped<IMediaAnalysisRepository, MediaRepository>();
         services.AddSingleton<IPlateRecognitionService, OnnxPlateRecognitionService>();
         services.AddSingleton<IVideoFrameExtractor, FfmpegVideoFrameExtractor>();
+        services.AddSingleton<IVideoDurationReader, FfmpegVideoDurationReader>();
 
         // Authentication & hashing
         services.Configure<PasswordHasherOptions>(options =>
