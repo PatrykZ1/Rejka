@@ -137,7 +137,9 @@ class ApiMedia {
         final tags = await readExifFromFile(file);
         final raw = tags['EXIF DateTimeOriginal']?.printable;
         if (raw != null) {
-          return DateTime.parse(raw.replaceFirst(':', '-').replaceFirst(':', '-'));
+          return DateTime.parse(
+            raw.replaceFirst(':', '-').replaceFirst(':', '-'),
+          );
         }
       }
     } catch (e) {
