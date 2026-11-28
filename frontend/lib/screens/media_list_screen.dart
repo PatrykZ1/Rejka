@@ -124,7 +124,10 @@ class _MediaListScreenState extends State<MediaListScreen> {
                   child: Align(
                     alignment: Alignment.centerRight,
                     child: OutlinedButton.icon(
-                      onPressed: () => context.push('/media/upload'),
+                      onPressed: () => context.push('/media/upload')
+                          .then((_) => setState(() {
+                        _mediaListFuture = _fetchMediaList();
+                      })),
                       icon: const Icon(Icons.add),
                       label: const Text('Dodaj plik'),
                     ),
