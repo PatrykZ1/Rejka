@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\backend.API\backend.API.csproj" />
     <ProjectReference Include="..\..\src\backend.Application\backend.Application.csproj" />
     <ProjectReference Include="..\..\src\backend.Domain\backend.Domain.csproj" />
     <ProjectReference Include="..\..\src\backend.Infrastructure\backend.Infrastructure.csproj" />
