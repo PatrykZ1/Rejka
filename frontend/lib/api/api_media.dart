@@ -124,6 +124,31 @@ class ApiMedia {
     }
   }
 
+  Future<void> deleteMedia(int mediaId) async {
+    try {
+      await _api.delete('$apiUrlMediaContent/$mediaId');
+    } on DioException catch (e) {
+      switch (e.response?.statusCode) {
+        case 401:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 403:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 404:
+          {
+            throw ApiResponseException('Nie znaleziono pliku.');
+          }
+        default:
+          {
+            throw ApiResponseException('Nieznany błąd.');
+          }
+      }
+    }
+  }
+
   Future<DateTime?> _getRecordedAt(String filePath) async {
     final file = File(filePath);
     final ext = p.extension(filePath).toLowerCase();

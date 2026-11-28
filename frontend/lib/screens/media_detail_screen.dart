@@ -1,5 +1,6 @@
 import 'package:boundingbox/constants.dart';
 import 'package:boundingbox/models/analysis_status.dart';
+import 'package:boundingbox/widgets/snackbars.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -19,6 +20,7 @@ class MediaDetailScreen extends StatefulWidget {
 
 class _MediaDetailScreenState extends State<MediaDetailScreen> {
   late Future<MediaItem?> _mediaFuture;
+  final _api = ApiMedia();
 
   VideoPlayerController? _videoController;
   String? _videoError;
@@ -55,6 +57,25 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
         setState(() {
           _videoError = 'Nie udało się wczytać nagrania.';
         });
+      }
+    }
+  }
+
+  Future<void> _deleteMedia(BuildContext context, int id) async {
+    try {
+      await _api.deleteMedia(id);
+
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(snackBarInfo('Usunięto plik.'));
+        context.pop();
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(snackBarError('Błąd usuwania pliku.'));
       }
     }
   }
@@ -157,14 +178,33 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
 
                 if (item.registrations.isNotEmpty)
                   _buildRegistrationsList(item)
-                else
-                  Center(child: Text('Brak wykrytych rejestracji.')),
+                else ...[
+                  const SizedBox(height: 96),
+                  const Center(child: Text('Brak wykrytych rejestracji.')),
+                ],
 
                 if (status != null) ...[
                   const SizedBox(height: 16),
                   Center(child: Text(status)),
                   const SizedBox(height: 24),
                 ],
+
+                const SizedBox(height: 96),
+                Text('Usuwanie pliku', style: theme.textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Center(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _deleteMedia(context, item.id),
+                    icon: Icon(Icons.delete),
+                    label: Text('Usuń plik'),
+                    style: ButtonStyle(
+                      foregroundColor: WidgetStatePropertyAll(Colors.red),
+                      overlayColor: WidgetStatePropertyAll(Colors.red),
+                      shadowColor: WidgetStatePropertyAll(Colors.red),
+                      surfaceTintColor: WidgetStatePropertyAll(Colors.red),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),

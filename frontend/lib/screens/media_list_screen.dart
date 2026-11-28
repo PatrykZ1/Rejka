@@ -132,7 +132,7 @@ class _MediaListScreenState extends State<MediaListScreen> {
                       child: OutlinedButton.icon(
                         onPressed: () =>
                             context.push('/media/upload').then((_) {
-                              setState(() async {
+                              setState(() {
                                 _mediaListFuture = _fetchMediaList();
                               });
                             }),
