@@ -145,7 +145,10 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
 
                 const SizedBox(height: 8),
 
-                _buildRegistrationsList(item),
+                if(item.registrations.isNotEmpty)
+                  _buildRegistrationsList(item)
+                else
+                  Center(child: Text('Brak wykrytych rejestracji.'))
               ],
             ),
           ),

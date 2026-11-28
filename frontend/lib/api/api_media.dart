@@ -186,8 +186,32 @@ class ApiMedia {
       _api.post(apiUrlMediaUpload, data: await request.toFormData());
 
   Future<MediaItemResponse?> getMediaItem(int id) async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    return medias[id];
+    // await Future.delayed(const Duration(milliseconds: 500));
+    // return medias[id];
+    try {
+      final response = await _api.get('$apiUrlMediaContent/$id');
+      final mediaItemResponse = MediaItemResponse.fromJson(response.data);
+      return mediaItemResponse;
+    } on DioException catch (e) {
+      switch (e.response?.statusCode) {
+        case 401:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 403:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 404:
+          {
+            throw ApiResponseException('Nie znaleziono pliku.');
+          }
+        default:
+          {
+            throw ApiResponseException('Nieznany błąd.');
+          }
+      }
+    }
   }
 
   Future<PaginatedMediaResponse?> getPagedMedia({
