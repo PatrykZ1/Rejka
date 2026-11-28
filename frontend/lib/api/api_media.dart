@@ -2,7 +2,10 @@ import 'package:boundingbox/api/models/request/media_upload_request.dart';
 import 'package:boundingbox/api/models/response/media_item_response.dart';
 import 'package:boundingbox/api/models/response/paginated_media_response.dart';
 import 'package:boundingbox/api/models/response/registration_rating_response.dart';
+import 'package:boundingbox/api/urls.dart';
+import 'package:boundingbox/exceptions/api_response_exception.dart';
 import 'package:boundingbox/models/media_filter.dart';
+import 'package:dio/dio.dart';
 
 import 'api_core.dart';
 
@@ -180,7 +183,7 @@ class ApiMedia {
   };
 
   Future<void> mediaUpload(MediaUploadRequest request) async =>
-      _api.post('/media/upload', data: await request.toFormData());
+      _api.post(apiUrlMediaUpload, data: await request.toFormData());
 
   Future<MediaItemResponse?> getMediaItem(int id) async {
     await Future.delayed(const Duration(milliseconds: 500));
@@ -192,14 +195,34 @@ class ApiMedia {
     required int pageSize,
     required MediaFilter filter,
   }) async {
-    await Future.delayed(const Duration(milliseconds: 1000));
-    final list = medias.entries.map((entry) => entry.value).toList();
-    final response = PaginatedMediaResponse(
-      items: list,
-      totalCount: list.length,
-      currentPage: 0,
-      totalPages: 1,
-    );
-    return response;
+    try {
+      final Map<String, dynamic> queryParameters = {
+        "page": page,
+        "pageSize": pageSize,
+      };
+      final response = await _api.get(
+          apiUrlMediaContent, queryParameters: queryParameters);
+      final paginatedMediaResponse = PaginatedMediaResponse.fromJson(
+          response.data);
+
+      return paginatedMediaResponse;
+    } on DioException catch(e) {
+      switch (e.response?.statusCode) {
+        case 400:
+          {
+            throw ApiResponseException(
+              'Brakujące lub nieprawidłowe dane żądania.',
+            );
+          }
+        case 401:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        default:
+          {
+            throw ApiResponseException('Nieznany błąd.');
+          }
+      }
+    }
   }
 }

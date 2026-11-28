@@ -32,15 +32,15 @@ class _MediaListScreenState extends State<MediaListScreen> {
   }
 
   Future<PaginatedMediaList?> _fetchMediaList() async {
-    final response = await ApiMedia().getPagedMedia(
-      page: currentPage,
-      pageSize: 10,
-      filter: filter,
-    );
-    if (response == null) {
-      return null;
-    }
-    return PaginatedMediaList.fromResponse(response);
+      final response = await ApiMedia().getPagedMedia(
+        page: currentPage + 1,
+        pageSize: 10,
+        filter: filter,
+      );
+      if (response == null) {
+        return null;
+      }
+      return PaginatedMediaList.fromResponse(response);
   }
 
   void _goToPage(int page) {
@@ -66,10 +66,11 @@ class _MediaListScreenState extends State<MediaListScreen> {
             return Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                  const Icon(Icons.error_outline, size: 48),
                   const SizedBox(height: 12),
-                  const Text('Błąd przy wczytywaniu listy plików.'),
+                  Text('Błąd przy wczytywaniu listy plików: ${snapshot.error.toString()}.', textAlign: TextAlign.center, softWrap: true),
                   const SizedBox(height: 12),
                   ElevatedButton(
                     onPressed: () {
