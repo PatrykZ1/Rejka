@@ -1,6 +1,7 @@
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Azure.Storage.Sas;
+using Azure;
 using backend.Application.Interfaces.Storage;
 using Microsoft.Extensions.Options;
 
@@ -86,6 +87,24 @@ public sealed class AzureBlobStorageService : IBlobStorageService
         var blobClient = _containerClient.GetBlobClient(blobName);
         var response = await blobClient.DownloadStreamingAsync(cancellationToken: cancellationToken);
         return response.Value.Content;
+    }
+
+    public async Task<long?> GetBlobSizeAsync(
+        string blobName,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(blobName);
+
+        var blobClient = _containerClient.GetBlobClient(blobName);
+        try
+        {
+            var response = await blobClient.GetPropertiesAsync(cancellationToken: cancellationToken);
+            return response.Value.ContentLength;
+        }
+        catch (RequestFailedException exception) when (exception.Status == 404)
+        {
+            return null;
+        }
     }
 
     public async Task DeleteBlobAsync(string blobName, CancellationToken cancellationToken = default)

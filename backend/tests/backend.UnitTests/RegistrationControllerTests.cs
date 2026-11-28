@@ -191,6 +191,9 @@ public sealed class RegistrationControllerTests
         public Task<Stream> DownloadBlobAsync(string blobName, CancellationToken cancellationToken = default) =>
             Task.FromResult<Stream>(new MemoryStream());
 
+        public Task<long?> GetBlobSizeAsync(string blobName, CancellationToken cancellationToken = default) =>
+            Task.FromResult<long?>(null);
+
         public string GenerateSasUri(string blobName, TimeSpan validFor) => blobName;
 
         public Task DeleteBlobAsync(string blobName, CancellationToken cancellationToken = default) =>

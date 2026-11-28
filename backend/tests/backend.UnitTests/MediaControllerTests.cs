@@ -2,6 +2,7 @@ using System.Security.Claims;
 using backend.API.Controllers;
 using backend.API.Models;
 using backend.Application.Features.Media;
+using backend.Application.Interfaces.Analysis;
 using backend.Application.Interfaces.Media;
 using backend.Application.Interfaces.Storage;
 using backend.Domain.Media;
@@ -86,6 +87,7 @@ public sealed class MediaControllerTests
         var uploadMedia = new UploadMedia(
             storage,
             repository,
+            new FakeVideoDurationReader(),
             TimeProvider.System,
             NullLogger<UploadMedia>.Instance);
         var controller = new MediaController(uploadMedia, repository, storage, TimeProvider.System);
@@ -103,6 +105,14 @@ public sealed class MediaControllerTests
         return controller;
     }
 
+    private sealed class FakeVideoDurationReader : IVideoDurationReader
+    {
+        public Task<TimeSpan> ReadDurationAsync(
+            Stream videoStream,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(TimeSpan.FromMinutes(1));
+    }
+
     private sealed class FakeMediaRepository : IMediaRepository
     {
         public MediaSearchPage SearchResult { get; init; } = new([], 0);
@@ -114,9 +124,26 @@ public sealed class MediaControllerTests
             MediaFile media,
             string action,
             DateTimeOffset occurredAt,
+            long fileSizeBytes,
             bool enqueueMediaAnalysis = false,
             CancellationToken cancellationToken = default) =>
             Task.FromResult(1);
+
+        public Task<IReadOnlyList<UserMediaSizeRecord>> GetMediaWithoutSizeAsync(
+            int userId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<UserMediaSizeRecord>>([]);
+
+        public Task SetMediaSizeAsync(
+            int mediaId,
+            long fileSizeBytes,
+            CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task<long> GetStorageUsageByUserAsync(
+            int userId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(0L);
 
         public Task<MediaFile?> GetByIdAsync(int mediaId, CancellationToken cancellationToken = default) =>
             Task.FromResult<MediaFile?>(null);
@@ -177,6 +204,9 @@ public sealed class MediaControllerTests
 
         public Task<Stream> DownloadBlobAsync(string blobName, CancellationToken cancellationToken = default) =>
             Task.FromResult<Stream>(new MemoryStream());
+
+        public Task<long?> GetBlobSizeAsync(string blobName, CancellationToken cancellationToken = default) =>
+            Task.FromResult<long?>(null);
 
         public string GenerateSasUri(string blobName, TimeSpan validFor) => blobName;
 

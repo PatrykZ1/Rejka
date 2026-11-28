@@ -21,13 +21,26 @@ public sealed record MediaSearchPage(
     IReadOnlyList<MediaFile> Items,
     int TotalCount);
 
+public sealed record UserMediaSizeRecord(int MediaId, string? BlobName);
+
 public interface IMediaRepository
 {
     Task<int> AddWithActivityRecordAsync(
         MediaFile media,
         string action,
         DateTimeOffset occurredAt,
+        long fileSizeBytes,
         bool enqueueMediaAnalysis = false,
+        CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<UserMediaSizeRecord>> GetMediaWithoutSizeAsync(
+        int userId,
+        CancellationToken cancellationToken = default);
+    Task SetMediaSizeAsync(
+        int mediaId,
+        long fileSizeBytes,
+        CancellationToken cancellationToken = default);
+    Task<long> GetStorageUsageByUserAsync(
+        int userId,
         CancellationToken cancellationToken = default);
     Task<MediaFile?> GetByIdAsync(int mediaId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<MediaFile>> GetByUserAsync(

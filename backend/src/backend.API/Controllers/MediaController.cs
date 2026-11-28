@@ -14,8 +14,6 @@ namespace backend.API.Controllers;
 [Route("media")]
 public sealed class MediaController : ControllerBase
 {
-    private const long MaxUploadSizeBytes = 1024L * 1024 * 1024;
-
     private readonly UploadMedia _uploadMedia;
     private readonly IMediaRepository _mediaRepository;
     private readonly IBlobStorageService _blobStorageService;
@@ -36,17 +34,24 @@ public sealed class MediaController : ControllerBase
     [Authorize]
     [HttpPost("upload")]
     [Consumes("multipart/form-data")]
-    [RequestSizeLimit(MaxUploadSizeBytes)]
-    [RequestFormLimits(MultipartBodyLengthLimit = MaxUploadSizeBytes)]
+    [RequestSizeLimit(MediaUploadLimits.MaxRequestBodySizeBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MediaUploadLimits.MaxRequestBodySizeBytes)]
     [ProducesResponseType(typeof(MediaItemResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status413PayloadTooLarge)]
     [ProducesResponseType(StatusCodes.Status415UnsupportedMediaType)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Upload([FromForm] UploadMediaRequest request, CancellationToken cancellationToken)
     {
         if (request.File == null || request.File.Length == 0)
         {
             return BadRequest(new { message = "Błędne żądanie: plik jest wymagany." });
+        }
+
+        if (request.File.Length > MediaUploadLimits.MaxFileSizeBytes)
+        {
+            return StatusCode(StatusCodes.Status413PayloadTooLarge, new { message = "Maksymalny rozmiar pliku to 400 MB." });
         }
 
         var userId = GetCurrentUserId();
@@ -75,6 +80,7 @@ public sealed class MediaController : ControllerBase
             UploadMediaStatus.UnsupportedMediaType => StatusCode(StatusCodes.Status415UnsupportedMediaType, new { message = result.ErrorMessage ?? "Nieobsługiwany format pliku." }),
             UploadMediaStatus.InvalidInput => BadRequest(new { message = result.ErrorMessage ?? "Błędne żądanie." }),
             UploadMediaStatus.StorageFailure => StatusCode(StatusCodes.Status500InternalServerError, new { message = result.ErrorMessage ?? "Błąd zapisu pliku w magazynie obiektowym." }),
+            UploadMediaStatus.QuotaExceeded => Conflict(new { message = result.ErrorMessage ?? "Przekroczono limit całkowitego miejsca na media (5 GB)." }),
             _ => BadRequest(new { message = "Błędne żądanie." })
         };
     }
