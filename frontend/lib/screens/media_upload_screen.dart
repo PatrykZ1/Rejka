@@ -32,7 +32,7 @@ class _MediaUploadScreenState extends State<MediaUploadScreen> {
   Future<void> _send(BuildContext context) async {
     setState(() => _loading = true);
     try {
-      final request =  MediaUploadRequest(
+      final request = MediaUploadRequest(
         filePath: _path!,
         recordedAt: DateTime.now(),
         comment: _comment.text.isEmpty ? null : _comment.text,
@@ -78,9 +78,9 @@ class _MediaUploadScreenState extends State<MediaUploadScreen> {
             _loading
                 ? const CircularProgressIndicator()
                 : ElevatedButton(
-              onPressed: _path == null ? null : () => _send(context),
-              child: const Text('Wyślij'),
-            ),
+                    onPressed: _path == null ? null : () => _send(context),
+                    child: const Text('Wyślij'),
+                  ),
             const Expanded(flex: 2, child: SizedBox()),
           ],
         ),
