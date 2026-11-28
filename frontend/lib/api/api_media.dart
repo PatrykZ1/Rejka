@@ -1,7 +1,6 @@
 import 'package:boundingbox/api/models/request/media_upload_request.dart';
 import 'package:boundingbox/api/models/response/media_item_response.dart';
 import 'package:boundingbox/api/models/response/paginated_media_response.dart';
-import 'package:boundingbox/api/models/response/registration_rating_response.dart';
 import 'package:boundingbox/api/urls.dart';
 import 'package:boundingbox/exceptions/api_response_exception.dart';
 import 'package:boundingbox/models/media_filter.dart';
