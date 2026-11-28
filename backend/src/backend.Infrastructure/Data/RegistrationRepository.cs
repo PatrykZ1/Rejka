@@ -67,11 +67,13 @@ public sealed class RegistrationRepository : IRegistrationRepository
                 WHERE [RowNumber] BETWEEN @FirstRow AND @LastRow
             )
             SELECT p.[TotalCount], p.[Number], m.[Id], m.[UserId], m.[MediaUrl], m.[FileName],
-                   g.[latitude], g.[longitude], m.[RecordedAt], m.[UploadedAt], m.[Comment], rt.[Rating]
+                   g.[latitude], g.[longitude], m.[RecordedAt], m.[UploadedAt], m.[Comment], rt.[Rating],
+                   COALESCE(a.[Status], 'NOT_REQUESTED')
             FROM PagedRegistrations p
             INNER JOIN [Rating] rt ON rt.[RegistrationId] = p.[Id]
             INNER JOIN [Media] m ON m.[Id] = rt.[MediaId]
             LEFT JOIN [Geography] g ON g.[Id] = m.[LocationId]
+            LEFT JOIN [MediaAnalysisJobs] a ON a.[MediaId] = m.[Id]
             WHERE m.[UserId] = @UserId AND m.[Status] <> 'DELETED'
             ORDER BY p.[RowNumber], m.[RecordedAt] DESC, m.[Id] DESC;
             """;
@@ -103,11 +105,13 @@ public sealed class RegistrationRepository : IRegistrationRepository
 
         const string sql = """
             SELECT r.[Number], m.[Id], m.[UserId], m.[MediaUrl], m.[FileName],
-                   g.[latitude], g.[longitude], m.[RecordedAt], m.[UploadedAt], m.[Comment], rt.[Rating]
+                   g.[latitude], g.[longitude], m.[RecordedAt], m.[UploadedAt], m.[Comment], rt.[Rating],
+                   COALESCE(a.[Status], 'NOT_REQUESTED')
             FROM [Registration] r
             INNER JOIN [Rating] rt ON rt.[RegistrationId] = r.[Id]
             INNER JOIN [Media] m ON m.[Id] = rt.[MediaId]
             LEFT JOIN [Geography] g ON g.[Id] = m.[LocationId]
+            LEFT JOIN [MediaAnalysisJobs] a ON a.[MediaId] = m.[Id]
             WHERE r.[Number] = @Number AND m.[UserId] = @UserId AND m.[Status] <> 'DELETED'
             ORDER BY m.[RecordedAt] DESC, m.[Id] DESC;
             """;
@@ -153,6 +157,7 @@ public sealed class RegistrationRepository : IRegistrationRepository
             RecordedAt: reader.IsDBNull(offset + 7) ? null : new DateTimeOffset(reader.GetDateTime(offset + 7), TimeSpan.Zero),
             UploadedAt: new DateTimeOffset(reader.GetDateTime(offset + 8), TimeSpan.Zero),
             Comment: reader.IsDBNull(offset + 9) ? null : reader.GetString(offset + 9),
-            Rating: reader.IsDBNull(offset + 10) ? null : reader.GetInt32(offset + 10));
+            Rating: reader.IsDBNull(offset + 10) ? null : reader.GetInt32(offset + 10),
+            AnalysisStatus: reader.GetString(offset + 11));
     }
 }

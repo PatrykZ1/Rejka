@@ -15,7 +15,7 @@ public sealed class RegistrationControllerTests
     {
         var repository = new FakeRegistrationRepository
         {
-            Page = new RegistrationPage([CreateRecord(rating: null)], 11)
+            Page = new RegistrationPage([CreateRecord(rating: null, analysisStatus: "PROCESSING")], 11)
         };
         var controller = CreateController(repository, userId: 42);
         var recordedFrom = DateTimeOffset.Parse("2025-01-01T00:00:00Z");
@@ -50,6 +50,7 @@ public sealed class RegistrationControllerTests
         var registration = Assert.Single(response.Items);
         Assert.Equal("BIA4298", registration.Number);
         Assert.Single(registration.Videos);
+        Assert.Equal("PROCESSING", registration.Videos[0].AnalysisStatus);
         Assert.Empty(registration.Ratings);
         Assert.Empty(registration.Videos[0].Ratings);
     }
@@ -128,7 +129,7 @@ public sealed class RegistrationControllerTests
         return controller;
     }
 
-    private static RegistrationMediaRecord CreateRecord(int? rating)
+    private static RegistrationMediaRecord CreateRecord(int? rating, string analysisStatus = "NOT_REQUESTED")
     {
         return new RegistrationMediaRecord(
             "BIA4298",
@@ -141,7 +142,8 @@ public sealed class RegistrationControllerTests
             DateTimeOffset.Parse("2025-05-01T12:00:00Z"),
             DateTimeOffset.Parse("2025-05-01T12:01:00Z"),
             null,
-            rating);
+            rating,
+            analysisStatus);
     }
 
     private sealed class FakeRegistrationRepository : IRegistrationRepository
@@ -185,6 +187,9 @@ public sealed class RegistrationControllerTests
             string contentType,
             CancellationToken cancellationToken = default) =>
             Task.FromResult(blobName);
+
+        public Task<Stream> DownloadBlobAsync(string blobName, CancellationToken cancellationToken = default) =>
+            Task.FromResult<Stream>(new MemoryStream());
 
         public string GenerateSasUri(string blobName, TimeSpan validFor) => blobName;
 

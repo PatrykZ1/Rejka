@@ -24,7 +24,8 @@ public sealed record RegistrationMediaRecord(
     DateTimeOffset? RecordedAt,
     DateTimeOffset UploadedAt,
     string? Comment,
-    int? Rating);
+    int? Rating,
+    string AnalysisStatus);
 
 public sealed record RegistrationPage(
     IReadOnlyList<RegistrationMediaRecord> Items,

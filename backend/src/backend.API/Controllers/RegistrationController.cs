@@ -152,7 +152,8 @@ public sealed class RegistrationController : ControllerBase
                         record.UploadedAt.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
                         record.Comment ?? string.Empty,
                         new[] { record.RegistrationNumber },
-                        rating);
+                        rating,
+                        record.AnalysisStatus.ToUpperInvariant());
                 }).ToArray();
 
                 var locationRecords = group
