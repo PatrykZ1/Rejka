@@ -1,4 +1,5 @@
 import 'package:boundingbox/constants.dart';
+import 'package:boundingbox/models/analysis_status.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -120,6 +121,15 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
     final extension = item.url.split('.').last.toLowerCase();
     final isVideo = ['mp4', 'mov', 'avi', 'mkv', 'webm'].contains(extension);
 
+    String? status;
+    if (item.analysisStatus == AnalysisStatus.failed) {
+      status =
+          'Wystąpił błąd przy odczycie rejestracji.\nNiektóre rejestracje mogły zostać nie odcztane.';
+    } else if (item.analysisStatus == AnalysisStatus.pending ||
+        item.analysisStatus == AnalysisStatus.processing) {
+      status = 'Odczyt rejestracji w toku...';
+    }
+
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -145,10 +155,16 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
 
                 const SizedBox(height: 8),
 
-                if(item.registrations.isNotEmpty)
+                if (item.registrations.isNotEmpty)
                   _buildRegistrationsList(item)
                 else
-                  Center(child: Text('Brak wykrytych rejestracji.'))
+                  Center(child: Text('Brak wykrytych rejestracji.')),
+
+                if (status != null) ...[
+                  const SizedBox(height: 16),
+                  Center(child: Text(status)),
+                  const SizedBox(height: 24),
+                ],
               ],
             ),
           ),

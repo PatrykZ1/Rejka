@@ -66,7 +66,11 @@ class _MediaUploadScreenState extends State<MediaUploadScreen> {
             const Expanded(flex: 1, child: SizedBox()),
             Text('Wgraj plik', style: theme.textTheme.titleLarge),
             const SizedBox(height: 24),
-            Text((_fileName != null) ? "Wybrany plik: $_fileName" : 'Nie wybrano pliku'),
+            Text(
+              (_fileName != null)
+                  ? "Wybrany plik: $_fileName"
+                  : 'Nie wybrano pliku',
+            ),
             const SizedBox(height: 16),
             ElevatedButton(onPressed: _pick, child: const Text('Wybierz plik')),
             const SizedBox(height: 16),
