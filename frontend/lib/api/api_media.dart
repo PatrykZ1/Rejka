@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:boundingbox/api/models/request/media_upload_request.dart';
 import 'package:boundingbox/api/models/response/media_item_response.dart';
 import 'package:boundingbox/api/models/response/paginated_media_response.dart';
@@ -7,9 +5,6 @@ import 'package:boundingbox/api/urls.dart';
 import 'package:boundingbox/exceptions/api_response_exception.dart';
 import 'package:boundingbox/models/media_filter.dart';
 import 'package:dio/dio.dart';
-import 'package:exif/exif.dart';
-import 'package:flutter_video_info/flutter_video_info.dart';
-import 'package:path/path.dart' as p;
 
 import 'api_core.dart';
 
@@ -27,13 +22,8 @@ class ApiMedia {
 
   Future<void> mediaUpload(MediaUploadRequest request) async {
     try {
-      final recordedAt = await _getRecordedAt(request.filePath);
-      final Map<String, dynamic> queryParameters = {"RecordedAt": recordedAt};
-      _api.post(
-        apiUrlMediaUpload,
-        data: await request.toFormData(),
-        queryParameters: queryParameters,
-      );
+      final formData = await request.toFormData();
+      await _api.post(apiUrlMediaUpload, data: formData);
     } on DioException catch (e) {
       switch (e.response?.statusCode) {
         case 400:
@@ -147,30 +137,5 @@ class ApiMedia {
           }
       }
     }
-  }
-
-  Future<DateTime?> _getRecordedAt(String filePath) async {
-    final file = File(filePath);
-    final ext = p.extension(filePath).toLowerCase();
-
-    try {
-      if (['mp4', 'mov', '3gp', 'mkv'].contains(ext)) {
-        final date = (await FlutterVideoInfo().getVideoInfo(filePath))?.date;
-        final parsed = date == null ? null : DateTime.tryParse(date);
-        if (parsed != null) return parsed;
-      } else {
-        final tags = await readExifFromFile(file);
-        final raw = tags['EXIF DateTimeOriginal']?.printable;
-        if (raw != null) {
-          return DateTime.parse(
-            raw.replaceFirst(':', '-').replaceFirst(':', '-'),
-          );
-        }
-      }
-    } catch (e) {
-      return null;
-    }
-
-    return null;
   }
 }
