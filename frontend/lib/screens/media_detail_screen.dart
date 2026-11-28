@@ -131,13 +131,13 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
             return const Center(child: Text('Szukany plik nie istnieje.'));
           }
 
-          return _buildMediaDetails(snapshot.data!);
+          return _buildMediaDetails(context, snapshot.data!);
         },
       ),
     );
   }
 
-  Widget _buildMediaDetails(MediaItem item) {
+  Widget _buildMediaDetails(BuildContext context, MediaItem item) {
     final theme = Theme.of(context);
     final extension = item.url.split('.').last.toLowerCase();
     final isVideo = ['mp4', 'mov', 'avi', 'mkv', 'webm'].contains(extension);
@@ -172,37 +172,52 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
 
                 const SizedBox(height: 24),
 
-                Text('Rejestracje', style: theme.textTheme.titleLarge),
+                Text('Rejestracje', style: theme.textTheme.titleMedium),
 
                 const SizedBox(height: 8),
 
                 if (item.registrations.isNotEmpty)
                   _buildRegistrationsList(item)
                 else ...[
-                  const SizedBox(height: 96),
                   const Center(child: Text('Brak wykrytych rejestracji.')),
                 ],
 
                 if (status != null) ...[
                   const SizedBox(height: 16),
                   Center(child: Text(status)),
-                  const SizedBox(height: 24),
                 ],
 
-                const SizedBox(height: 96),
-                Text('Usuwanie pliku', style: theme.textTheme.titleMedium),
+                const SizedBox(height: 24),
+                Text('Zarządzanie plikiem', style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),
                 Center(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _deleteMedia(context, item.id),
-                    icon: Icon(Icons.delete),
-                    label: Text('Usuń plik'),
-                    style: ButtonStyle(
-                      foregroundColor: WidgetStatePropertyAll(Colors.red),
-                      overlayColor: WidgetStatePropertyAll(Colors.red),
-                      shadowColor: WidgetStatePropertyAll(Colors.red),
-                      surfaceTintColor: WidgetStatePropertyAll(Colors.red),
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () => context
+                            .push('/media/edit')
+                            .then(
+                              (_) => setState(() {
+                                _mediaFuture = _fetchMedia();
+                              }),
+                            ),
+                        icon: Icon(Icons.edit),
+                        label: Text('Edytuj dane pliku'),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => _deleteMedia(context, item.id),
+                        icon: Icon(Icons.delete),
+                        label: Text('Usuń plik'),
+                        style: ButtonStyle(
+                          foregroundColor: WidgetStatePropertyAll(Colors.red),
+                          overlayColor: WidgetStatePropertyAll(Colors.red),
+                          shadowColor: WidgetStatePropertyAll(Colors.red),
+                          surfaceTintColor: WidgetStatePropertyAll(Colors.red),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
