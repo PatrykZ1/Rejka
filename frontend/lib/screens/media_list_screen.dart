@@ -102,54 +102,63 @@ class _MediaListScreenState extends State<MediaListScreen> {
   Widget _buildMediaList(BuildContext context, PaginatedMediaList list) {
     final itemCount = list.items.length + 2;
 
-    return ListView.builder(
-      itemCount: itemCount,
-      itemBuilder: (context, index) {
-        if (index == 0) {
-          return Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton.icon(
-                      onPressed: _showFilterDialog,
-                      icon: const Icon(Icons.filter_list),
-                      label: const Text('Filtry'),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: OutlinedButton.icon(
-                      onPressed: () => context
-                          .push('/media/upload')
-                          .then(
-                            (_) => setState(() {
-                              _mediaListFuture = _fetchMediaList();
-                            }),
-                          ),
-                      icon: const Icon(Icons.add),
-                      label: const Text('Dodaj plik'),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        }
-
-        if (index == itemCount - 1) {
-          return (list.items.isNotEmpty)
-              ? _buildPaginationBar(list)
-              : _emptyMedia();
-        }
-
-        final item = list.items[index - 1];
-        return _buildMediaTile(context, item);
+    return RefreshIndicator(
+      onRefresh: () async {
+        setState(() {
+          _mediaListFuture = _fetchMediaList();
+        });
       },
+      child: ListView.builder(
+        itemCount: itemCount,
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton.icon(
+                        onPressed: _showFilterDialog,
+                        icon: const Icon(Icons.filter_list),
+                        label: const Text('Filtry'),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: OutlinedButton.icon(
+                        onPressed: () => context
+                            .push('/media/upload')
+                            .then(
+                              (_) {
+                                setState(() async {
+                                  _mediaListFuture = _fetchMediaList();
+                                });
+                              },
+                            ),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Dodaj plik'),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          if (index == itemCount - 1) {
+            return (list.items.isNotEmpty)
+                ? _buildPaginationBar(list)
+                : _emptyMedia();
+          }
+
+          final item = list.items[index - 1];
+          return _buildMediaTile(context, item);
+        },
+      ),
     );
   }
 

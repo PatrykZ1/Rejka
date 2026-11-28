@@ -126,46 +126,24 @@ class ApiMedia {
 
   Future<DateTime?> _getRecordedAt(String filePath) async {
     final file = File(filePath);
-    final extension = p.extension(filePath).toLowerCase();
-
-    DateTime? recordedAt;
+    final ext = p.extension(filePath).toLowerCase();
 
     try {
-      if (['.jpg', '.jpeg', '.heic', '.png', '.webp'].contains(extension)) {
-        final bytes = await file.readAsBytes();
-        final exifData = await readExifFromBytes(bytes);
-
-        final dateTag =
-            exifData['EXIF DateTimeOriginal'] ?? exifData['Image DateTime'];
-
-        if (dateTag != null) {
-          recordedAt = _parseExifDate(dateTag.toString());
-        }
-      } else if (['.mp4', '.mov', '.3gp', '.mkv'].contains(extension)) {
-        final videoInfo = await FlutterVideoInfo().getVideoInfo(filePath);
-
-        if (videoInfo?.date != null) {
-          recordedAt = DateTime.tryParse(videoInfo!.date!);
+      if (['mp4', 'mov', '3gp', 'mkv'].contains(ext)) {
+        final date = (await FlutterVideoInfo().getVideoInfo(filePath))?.date;
+        final parsed = date == null ? null : DateTime.tryParse(date);
+        if (parsed != null) return parsed;
+      } else {
+        final tags = await readExifFromFile(file);
+        final raw = tags['EXIF DateTimeOriginal']?.printable;
+        if (raw != null) {
+          return DateTime.parse(raw.replaceFirst(':', '-').replaceFirst(':', '-'));
         }
       }
-    } catch (_) {
+    } catch (e) {
       return null;
     }
 
-    return recordedAt;
-  }
-
-  DateTime? _parseExifDate(String value) {
-    try {
-      // EXIF format: yyyy:MM:dd HH:mm:ss
-      final normalized = value.replaceFirstMapped(
-        RegExp(r'^(\d{4}):(\d{2}):(\d{2})'),
-        (match) => '${match[1]}-${match[2]}-${match[3]}',
-      );
-
-      return DateTime.tryParse(normalized);
-    } catch (_) {
-      return null;
-    }
+    return null;
   }
 }
