@@ -3,6 +3,7 @@ import 'package:boundingbox/app/navigation_service.dart';
 import 'package:boundingbox/screens/blank_screen.dart';
 import 'package:boundingbox/screens/login_screen.dart';
 import 'package:boundingbox/screens/media_detail_screen.dart';
+import 'package:boundingbox/screens/media_edit_screen.dart';
 import 'package:boundingbox/screens/media_list_screen.dart';
 import 'package:boundingbox/screens/media_upload_screen.dart';
 import 'package:boundingbox/screens/register_screen.dart';
@@ -53,6 +54,10 @@ final GoRouter router = GoRouter(
     GoRoute(
       path: '/media/upload',
       builder: (context, state) => MediaUploadScreen(),
+    ),
+    GoRoute(
+      path: '/media/edit/:mediaId',
+      builder: (context, state) => MediaEditScreen(mediaId: int.parse(state.pathParameters['mediaId']!)),
     ),
     GoRoute(
       path: '/registration/contents',

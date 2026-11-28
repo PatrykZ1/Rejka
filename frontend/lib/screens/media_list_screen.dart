@@ -207,7 +207,9 @@ class _MediaListScreenState extends State<MediaListScreen> {
         ),
       ),
       onTap: () {
-        context.push('/media/contents/${item.id}');
+        context.push('/media/contents/${item.id}').then((_) => setState(() {
+          _mediaListFuture = _fetchMediaList();
+        }));
       },
       title: Text(item.fileName, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(

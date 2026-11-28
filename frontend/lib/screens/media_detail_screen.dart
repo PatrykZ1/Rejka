@@ -196,7 +196,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
                     children: [
                       OutlinedButton.icon(
                         onPressed: () => context
-                            .push('/media/edit')
+                            .push('/media/edit/${item.id}')
                             .then(
                               (_) => setState(() {
                                 _mediaFuture = _fetchMedia();
