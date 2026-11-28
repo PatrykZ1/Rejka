@@ -4,6 +4,7 @@ using backend.Application.Features.Media;
 using backend.Application.Interfaces.Analysis;
 using backend.Application.Interfaces.Authentication;
 using backend.Application.Interfaces.Media;
+using backend.Application.Interfaces.Registrations;
 using backend.Application.Interfaces.Storage;
 using backend.Application.Interfaces.Users;
 using backend.Infrastructure.Analysis;
@@ -43,6 +44,7 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRefreshSessionStore, RefreshSessionStore>();
         services.AddScoped<IMediaRepository, MediaRepository>();
+        services.AddScoped<IRegistrationRepository, RegistrationRepository>();
 
         // Storage & Analysis
         services.AddScoped<IBlobStorageService, AzureBlobStorageService>();
