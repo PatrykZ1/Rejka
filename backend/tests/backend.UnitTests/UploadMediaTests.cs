@@ -368,6 +368,14 @@ public sealed class UploadMediaTests
             return Task.FromResult(AddedMedia.Count(m => m.UserId == userId));
         }
 
+        public Task<MediaSearchPage> SearchByUserAsync(
+            int userId,
+            MediaSearchQuery query,
+            CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(new MediaSearchPage([], 0));
+        }
+
         public Task<bool> UpdateMetadataAsync(
             int mediaId,
             int userId,

@@ -87,6 +87,17 @@ public sealed class MediaController : ControllerBase
     public async Task<IActionResult> GetContent(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
+        [FromQuery] string? sorting = null,
+        [FromQuery] bool sortingDescending = false,
+        [FromQuery] string? searchNumber = null,
+        [FromQuery] string? fileName = null,
+        [FromQuery] string? comment = null,
+        [FromQuery] decimal? latitude = null,
+        [FromQuery] decimal? longitude = null,
+        [FromQuery] double radiusKm = 5.0,
+        [FromQuery] DateTimeOffset? recordedFrom = null,
+        [FromQuery] DateTimeOffset? recordedTo = null,
+        [FromQuery] int? rating = null,
         CancellationToken cancellationToken = default)
     {
         var userId = GetCurrentUserId();
@@ -100,8 +111,35 @@ public sealed class MediaController : ControllerBase
             return BadRequest(new { message = "Parametry page muszą być dodatnie; pageSize musi mieścić się w zakresie 1-100." });
         }
 
-        var total = await _mediaRepository.CountByUserAsync(userId.Value, cancellationToken);
-        var media = await _mediaRepository.GetByUserAsync(userId.Value, page, pageSize, cancellationToken);
+        sorting = string.IsNullOrWhiteSpace(sorting) ? null : sorting.Trim().ToUpperInvariant();
+        if (sorting is not null and not ("NUMBER" or "RECORDED_AT" or "RATING")
+            || searchNumber?.Length > 16
+            || latitude.HasValue != longitude.HasValue
+            || latitude is < -90m or > 90m
+            || longitude is < -180m or > 180m
+            || !double.IsFinite(radiusKm)
+            || radiusKm <= 0
+            || recordedFrom > recordedTo)
+        {
+            return BadRequest(new { message = "Nieprawidłowe parametry filtrowania lub sortowania." });
+        }
+
+        var query = new MediaSearchQuery(
+            page,
+            pageSize,
+            sorting,
+            sortingDescending,
+            string.IsNullOrWhiteSpace(searchNumber) ? null : searchNumber.Trim().ToUpperInvariant(),
+            string.IsNullOrWhiteSpace(fileName) ? null : fileName.Trim(),
+            string.IsNullOrWhiteSpace(comment) ? null : comment.Trim(),
+            latitude,
+            longitude,
+            radiusKm,
+            recordedFrom,
+            recordedTo,
+            rating);
+        var result = await _mediaRepository.SearchByUserAsync(userId.Value, query, cancellationToken);
+        var media = result.Items;
         var registrations = await _mediaRepository.GetRegistrationsByMediaIdsAsync(
             media.Select(item => item.Id).ToArray(),
             cancellationToken);
@@ -111,8 +149,8 @@ public sealed class MediaController : ControllerBase
             registrations.GetValueOrDefault(item.Id, Array.Empty<string>())))
             .ToArray();
 
-        var totalPages = (int)Math.Ceiling(total / (double)pageSize);
-        return Ok(new PagedMediaResponse(items, page, pageSize, total, totalPages));
+        var totalPages = (int)Math.Ceiling(result.TotalCount / (double)pageSize);
+        return Ok(new PagedMediaResponse(items, page, pageSize, result.TotalCount, totalPages));
     }
 
     [Authorize]
