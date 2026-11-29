@@ -3,6 +3,7 @@ import 'package:boundingbox/app/navigation_service.dart';
 import 'package:boundingbox/constants.dart';
 import 'package:boundingbox/exceptions/api_response_exception.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 
@@ -34,8 +35,9 @@ class ApiCore {
           return handler.next(options);
         },
         // If unauthorized then try to refresh JWT token
-        onResponse: (response, handler) async {
-          if (response.statusCode == 401) {
+        onError: (e, handler) async {
+          if (e.response?.statusCode == 401) {
+            debugPrint('response 401');
             try {
               await refresh();
             } catch (e) {
@@ -47,7 +49,7 @@ class ApiCore {
             }
           }
 
-          handler.next(response);
+          handler.next(e);
         },
       ),
     );
