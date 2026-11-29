@@ -20,6 +20,8 @@ class MediaEditScreen extends StatefulWidget {
 }
 
 class _MediaEditScreenState extends State<MediaEditScreen> {
+  final _api = ApiMedia();
+
   final _name = TextEditingController();
   final _comment = TextEditingController();
   final _lat = TextEditingController();
@@ -245,7 +247,7 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
     });
   }
 
-  void _confirmEdit() {
+  Future<void> _confirmEdit(MediaItem item) async {
     final fileName = '${_name.text.trim()}.$_fileExtension';
     final latitude = double.tryParse(_lat.text.replaceAll(',', '.'));
     final longitude = double.tryParse(_lon.text.replaceAll(',', '.'));
@@ -257,13 +259,29 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
         RegistrationRating(registration: r.key, rating: r.value.toInt()),
     ];
 
-    debugPrint(
-      'id: ${widget.mediaId}, nazwa: $fileName, położenie: $latitude, $longitude, '
-      'nagrano: $recordedAt, komentarz: $comment, '
-      'rejestracje: $registrations, oceny: $ratings',
-    );
+    try {
+      await _api.editMedia(
+        item.id,
+        fileName: fileName,
+        latitude: latitude ?? item.latitude,
+        longitude: longitude ?? item.longitude,
+        recordedAt: recordedAt ?? item.recordedAt,
+        comment: comment,
+        registrations: registrations,
+        ratings: ratings,
+      );
 
-    // TODO: wysłanie danych do API i context.pop()
+      BuildContext c = context;
+      if (c.mounted) {
+        ScaffoldMessenger.of(c).showSnackBar(snackBarInfo('Pomyślnie zedytowano plik.'));
+        c.pop();
+      }
+    } catch (e) {
+      BuildContext c = context;
+      if (c.mounted) {
+        ScaffoldMessenger.of(c).showSnackBar(snackBarError('Wystąpił błąd przy edycji pliku.'));
+      }
+    }
   }
 
   @override
@@ -289,7 +307,7 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
               ),
             )
           : _buildForm(context),
-      bottomNavigationBar: loaded
+      bottomNavigationBar: (loaded && _item != null)
           ? SafeArea(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -304,7 +322,7 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
                     const SizedBox(width: 16),
                     Expanded(
                       child: FilledButton(
-                        onPressed: _confirmEdit,
+                        onPressed: () => _confirmEdit(_item!),
                         child: const Text('Zapisz zmiany'),
                       ),
                     ),
