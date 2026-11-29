@@ -3,9 +3,17 @@ name: Rejka Backend CI - dev
 on:
   push:
     branches: ["dev"]
+    paths:
+      - "backend/**"
+      - "docker-compose.yml"
+      - ".github/workflows/backend_ci_develop.yml"
 
   pull_request:
     branches: ["dev"]
+    paths:
+      - "backend/**"
+      - "docker-compose.yml"
+      - ".github/workflows/backend_ci_develop.yml"
 
 jobs:
   backend-ci-dev:
@@ -27,5 +35,48 @@ jobs:
       - name: Build solution
         run: dotnet build backend.sln --configuration Release
 
+      - name: Start integration dependencies and API
+        run: docker compose -f ../docker-compose.yml up -d --build db blob api
+
+      - name: Wait for API and database
+        run: |
+          schema_check="IF OBJECT_ID(N'dbo.User', N'U') IS NULL OR OBJECT_ID(N'dbo.Media', N'U') IS NULL OR OBJECT_ID(N'dbo.MediaAnalysisJobs', N'U') IS NULL OR OBJECT_ID(N'dbo.UserRefreshSessions', N'U') IS NULL THROW 51000, 'Database schema is not ready', 1;"
+
+          run_sqlcmd() {
+            docker compose exec -T db sh -c '
+              if [ -x /opt/mssql-tools18/bin/sqlcmd ]; then
+                exec /opt/mssql-tools18/bin/sqlcmd "$@"
+              fi
+              exec /opt/mssql-tools/bin/sqlcmd "$@"
+            ' sh "$@"
+          }
+
+          for attempt in $(seq 1 60); do
+            if curl --silent --show-error --fail http://localhost:8080/Health \
+              | grep -q '"database":"Connected"' \
+              && run_sqlcmd \
+                -S localhost -U sa -P 'YourStrong@Password123!' -C -b -d RejkaDb \
+                -Q "$schema_check" \
+                >/dev/null 2>&1; then
+              echo "API and database schema are ready."
+              exit 0
+            fi
+            sleep 2
+          done
+
+          run_sqlcmd \
+            -S localhost -U sa -P 'YourStrong@Password123!' -C -b -d RejkaDb \
+            -Q "$schema_check" || echo "The database schema readiness check failed."
+          docker compose -f ../docker-compose.yml logs db blob api
+          exit 1
+
       - name: Run tests
         run: dotnet test backend.sln --configuration Release --no-build --no-restore
+
+      - name: Show integration service logs on failure
+        if: failure()
+        run: docker compose -f ../docker-compose.yml logs db blob api
+
+      - name: Stop integration services
+        if: always()
+        run: docker compose -f ../docker-compose.yml down --volumes --remove-orphans
