@@ -40,12 +40,23 @@ jobs:
 
       - name: Wait for API and database
         run: |
+          schema_check="IF OBJECT_ID(N'dbo.User', N'U') IS NULL OR OBJECT_ID(N'dbo.Media', N'U') IS NULL OR OBJECT_ID(N'dbo.MediaAnalysisJobs', N'U') IS NULL OR OBJECT_ID(N'dbo.UserRefreshSessions', N'U') IS NULL THROW 51000, 'Database schema is not ready', 1;"
+
+          run_sqlcmd() {
+            docker compose exec -T db sh -c '
+              if [ -x /opt/mssql-tools18/bin/sqlcmd ]; then
+                exec /opt/mssql-tools18/bin/sqlcmd "$@"
+              fi
+              exec /opt/mssql-tools/bin/sqlcmd "$@"
+            ' sh "$@"
+          }
+
           for attempt in $(seq 1 60); do
             if curl --silent --show-error --fail http://localhost:8080/Health \
               | grep -q '"database":"Connected"' \
-              && docker compose exec -T db /opt/mssql-tools18/bin/sqlcmd \
+              && run_sqlcmd \
                 -S localhost -U sa -P 'YourStrong@Password123!' -C -b -d RejkaDb \
-                -Q "IF OBJECT_ID(N'dbo.User', N'U') IS NULL OR OBJECT_ID(N'dbo.Media', N'U') IS NULL OR OBJECT_ID(N'dbo.MediaAnalysisJobs', N'U') IS NULL OR OBJECT_ID(N'dbo.UserRefreshSessions', N'U') IS NULL THROW 51000, 'Database schema is not ready', 1;" \
+                -Q "$schema_check" \
                 >/dev/null 2>&1; then
               echo "API and database schema are ready."
               exit 0
@@ -53,6 +64,9 @@ jobs:
             sleep 2
           done
 
+          run_sqlcmd \
+            -S localhost -U sa -P 'YourStrong@Password123!' -C -b -d RejkaDb \
+            -Q "$schema_check" || echo "The database schema readiness check failed."
           docker compose -f ../docker-compose.yml logs db blob api
           exit 1
 

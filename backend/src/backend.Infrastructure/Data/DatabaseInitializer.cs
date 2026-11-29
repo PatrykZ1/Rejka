@@ -64,10 +64,6 @@ public sealed class DatabaseInitializer(IOptions<DatabaseOptions> options, ILogg
             return;
         }
 
-        // Now connect to target database and create tables
-        await using var targetConnection = new SqlConnection(_options.ConnectionString);
-        await targetConnection.OpenAsync(cancellationToken);
-
         const string schemaSql = """
             -- 1. User
             IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'User')
@@ -207,10 +203,30 @@ public sealed class DatabaseInitializer(IOptions<DatabaseOptions> options, ILogg
             END;
             """;
 
-        using var schemaCmd = targetConnection.CreateCommand();
-        schemaCmd.CommandText = schemaSql;
-        await schemaCmd.ExecuteNonQueryAsync(cancellationToken);
+        for (var attempt = 1; attempt <= maxRetries; attempt++)
+        {
+            try
+            {
+                await using var targetConnection = new SqlConnection(_options.ConnectionString);
+                await targetConnection.OpenAsync(cancellationToken);
 
-        _logger.LogInformation("Database tables verified/created successfully.");
+                using var schemaCmd = targetConnection.CreateCommand();
+                schemaCmd.CommandText = schemaSql;
+                await schemaCmd.ExecuteNonQueryAsync(cancellationToken);
+
+                _logger.LogInformation("Database tables verified/created successfully.");
+                return;
+            }
+            catch (Exception exception) when (attempt < maxRetries)
+            {
+                _logger.LogWarning(
+                    exception,
+                    "Database '{DatabaseName}' is not ready yet (attempt {Attempt}/{MaxRetries}). Retrying schema initialization...",
+                    targetDatabase,
+                    attempt,
+                    maxRetries);
+                await Task.Delay(retryDelay, cancellationToken);
+            }
+        }
     }
 }
