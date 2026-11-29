@@ -42,8 +42,12 @@ jobs:
         run: |
           for attempt in $(seq 1 60); do
             if curl --silent --show-error --fail http://localhost:8080/Health \
-              | grep -q '"database":"Connected"'; then
-              echo "API and database are ready."
+              | grep -q '"database":"Connected"' \
+              && docker compose exec -T db /opt/mssql-tools18/bin/sqlcmd \
+                -S localhost -U sa -P 'YourStrong@Password123!' -C -b -d RejkaDb \
+                -Q "IF OBJECT_ID(N'dbo.User', N'U') IS NULL OR OBJECT_ID(N'dbo.Media', N'U') IS NULL OR OBJECT_ID(N'dbo.MediaAnalysisJobs', N'U') IS NULL OR OBJECT_ID(N'dbo.UserRefreshSessions', N'U') IS NULL THROW 51000, 'Database schema is not ready', 1;" \
+                >/dev/null 2>&1; then
+              echo "API and database schema are ready."
               exit 0
             fi
             sleep 2
