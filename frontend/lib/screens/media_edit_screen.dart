@@ -107,9 +107,9 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
   }
 
   Future<void> _addRegistration() async {
-    final text = (await _ask('Nowa rejestracja'))
-        ?.toUpperCase()
-        .replaceAll(RegExp(r'[\s-]'), '');
+    final text = (await _ask(
+      'Nowa rejestracja',
+    ))?.toUpperCase().replaceAll(RegExp(r'[\s-]'), '');
     if (text == null || text.isEmpty || _registrations.contains(text)) return;
     if (!_plateRegex.hasMatch(text)) {
       if (mounted) {
@@ -190,8 +190,14 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
                 onPressed: () => context.pop(0),
                 child: const Text('Usuń ocenę'),
               ),
-              TextButton(onPressed: () => context.pop(), child: const Text('Anuluj')),
-              TextButton(onPressed: () => context.pop(s), child: const Text('OK')),
+              TextButton(
+                onPressed: () => context.pop(),
+                child: const Text('Anuluj'),
+              ),
+              TextButton(
+                onPressed: () => context.pop(s),
+                child: const Text('OK'),
+              ),
             ],
           );
         },
@@ -246,7 +252,10 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
     final recordedAt = _recordedAt;
     final comment = _comment.text.trim();
     final registrations = _registrations;
-    final ratings = [for (var r in _ratings.entries) RegistrationRating(registration: r.key, rating: r.value.toInt())];
+    final ratings = [
+      for (var r in _ratings.entries)
+        RegistrationRating(registration: r.key, rating: r.value.toInt()),
+    ];
 
     debugPrint(
       'id: ${widget.mediaId}, nazwa: $fileName, położenie: $latitude, $longitude, '
