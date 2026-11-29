@@ -3,6 +3,7 @@ import 'package:boundingbox/api/models/response/media_item_response.dart';
 import 'package:boundingbox/api/models/response/paginated_registration_response.dart';
 import 'package:boundingbox/api/models/response/registration_item_response.dart';
 import 'package:boundingbox/api/models/response/registration_rating_response.dart';
+import 'package:boundingbox/models/analysis_status.dart';
 import 'package:boundingbox/models/registration_filter.dart';
 
 class ApiRegistration {
@@ -37,6 +38,7 @@ class ApiRegistration {
           ratings: [
             RegistrationRatingResponse(registration: 'BIA4298', rating: 9),
           ],
+          analysisStatus: AnalysisStatus.completed,
         ),
       ],
       locations: [LocationPointResponse(latitude: 51, longitude: 32)],
@@ -63,6 +65,7 @@ class ApiRegistration {
             RegistrationRatingResponse(registration: 'WX6958H', rating: 5),
             RegistrationRatingResponse(registration: 'XD2137G', rating: 10),
           ],
+          analysisStatus: AnalysisStatus.completed,
         ),
         MediaItemResponse(
           id: 5,
@@ -78,6 +81,7 @@ class ApiRegistration {
           ratings: [
             RegistrationRatingResponse(registration: 'WX6958H', rating: 7),
           ],
+          analysisStatus: AnalysisStatus.pending,
         ),
       ],
       locations: [
@@ -107,6 +111,7 @@ class ApiRegistration {
           ratings: [
             RegistrationRatingResponse(registration: 'WY7655F', rating: 10),
           ],
+          analysisStatus: AnalysisStatus.processing,
         ),
       ],
       locations: [LocationPointResponse(latitude: 63, longitude: 16)],

@@ -1,10 +1,15 @@
+import 'dart:io';
+
 import 'package:boundingbox/api/api_media.dart';
 import 'package:boundingbox/api/models/request/media_upload_request.dart';
 import 'package:boundingbox/constants.dart';
 import 'package:boundingbox/widgets/snackbars.dart';
+import 'package:exif/exif.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_video_info/flutter_video_info.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path/path.dart' as p;
 
 class MediaUploadScreen extends StatefulWidget {
   const MediaUploadScreen({super.key});
@@ -24,7 +29,7 @@ class _MediaUploadScreenState extends State<MediaUploadScreen> {
     if (result != null) {
       setState(() {
         _path = result.path;
-        _fileName = "Wybrany plik: ${_path?.split('/').last}";
+        _fileName = _path?.split('/').last;
       });
     }
   }
@@ -34,7 +39,7 @@ class _MediaUploadScreenState extends State<MediaUploadScreen> {
     try {
       final request = MediaUploadRequest(
         filePath: _path!,
-        recordedAt: DateTime.now(),
+        recordedAt: await _getRecordedAt(_path!),
         comment: _comment.text.isEmpty ? null : _comment.text,
       );
       await ApiMedia().mediaUpload(request);
@@ -54,6 +59,31 @@ class _MediaUploadScreenState extends State<MediaUploadScreen> {
     if (mounted) setState(() => _loading = false);
   }
 
+  Future<DateTime?> _getRecordedAt(String filePath) async {
+    final file = File(filePath);
+    final ext = p.extension(filePath).toLowerCase();
+
+    try {
+      if (['mp4', 'mov', '3gp', 'mkv'].contains(ext)) {
+        final date = (await FlutterVideoInfo().getVideoInfo(filePath))?.date;
+        final parsed = date == null ? null : DateTime.tryParse(date);
+        if (parsed != null) return parsed;
+      } else {
+        final tags = await readExifFromFile(file);
+        final raw = tags['EXIF DateTimeOriginal']?.printable;
+        if (raw != null) {
+          return DateTime.parse(
+            raw.replaceFirst(':', '-').replaceFirst(':', '-'),
+          );
+        }
+      }
+    } catch (e) {
+      return null;
+    }
+
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -66,7 +96,11 @@ class _MediaUploadScreenState extends State<MediaUploadScreen> {
             const Expanded(flex: 1, child: SizedBox()),
             Text('Wgraj plik', style: theme.textTheme.titleLarge),
             const SizedBox(height: 24),
-            Text(_fileName ?? 'Nie wybrano pliku'),
+            Text(
+              (_fileName != null)
+                  ? "Wybrany plik: $_fileName"
+                  : 'Nie wybrano pliku',
+            ),
             const SizedBox(height: 16),
             ElevatedButton(onPressed: _pick, child: const Text('Wybierz plik')),
             const SizedBox(height: 16),

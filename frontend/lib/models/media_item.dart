@@ -1,4 +1,5 @@
 import 'package:boundingbox/api/models/response/media_item_response.dart';
+import 'package:boundingbox/models/analysis_status.dart';
 import 'package:boundingbox/models/registration_rating.dart';
 
 class MediaItem {
@@ -13,6 +14,7 @@ class MediaItem {
   final String comment;
   final List<String> registrations;
   final List<RegistrationRating> ratings;
+  final AnalysisStatus analysisStatus;
 
   MediaItem({
     required this.id,
@@ -26,6 +28,7 @@ class MediaItem {
     required this.comment,
     required this.registrations,
     required this.ratings,
+    required this.analysisStatus,
   });
   MediaItem.fromResponse(MediaItemResponse response)
     : id = response.id,
@@ -40,5 +43,6 @@ class MediaItem {
       registrations = response.registrations,
       ratings = response.ratings
           .map((r) => RegistrationRating.fromResponse(r))
-          .toList();
+          .toList(),
+      analysisStatus = response.analysisStatus;
 }

@@ -1,4 +1,6 @@
 import 'package:boundingbox/constants.dart';
+import 'package:boundingbox/models/analysis_status.dart';
+import 'package:boundingbox/widgets/snackbars.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -18,6 +20,7 @@ class MediaDetailScreen extends StatefulWidget {
 
 class _MediaDetailScreenState extends State<MediaDetailScreen> {
   late Future<MediaItem?> _mediaFuture;
+  final _api = ApiMedia();
 
   VideoPlayerController? _videoController;
   String? _videoError;
@@ -54,6 +57,25 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
         setState(() {
           _videoError = 'Nie udało się wczytać nagrania.';
         });
+      }
+    }
+  }
+
+  Future<void> _deleteMedia(BuildContext context, int id) async {
+    try {
+      await _api.deleteMedia(id);
+
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(snackBarInfo('Usunięto plik.'));
+        context.pop();
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(snackBarError('Błąd usuwania pliku.'));
       }
     }
   }
@@ -109,16 +131,25 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
             return const Center(child: Text('Szukany plik nie istnieje.'));
           }
 
-          return _buildMediaDetails(snapshot.data!);
+          return _buildMediaDetails(context, snapshot.data!);
         },
       ),
     );
   }
 
-  Widget _buildMediaDetails(MediaItem item) {
+  Widget _buildMediaDetails(BuildContext context, MediaItem item) {
     final theme = Theme.of(context);
     final extension = item.url.split('.').last.toLowerCase();
     final isVideo = ['mp4', 'mov', 'avi', 'mkv', 'webm'].contains(extension);
+
+    String? status;
+    if (item.analysisStatus == AnalysisStatus.failed) {
+      status =
+          'Wystąpił błąd przy odczycie rejestracji.\nNiektóre rejestracje mogły zostać nie odcztane.';
+    } else if (item.analysisStatus == AnalysisStatus.pending ||
+        item.analysisStatus == AnalysisStatus.processing) {
+      status = 'Odczyt rejestracji w toku...';
+    }
 
     return SingleChildScrollView(
       child: Column(
@@ -141,11 +172,54 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
 
                 const SizedBox(height: 24),
 
-                Text('Rejestracje', style: theme.textTheme.titleLarge),
+                Text('Rejestracje', style: theme.textTheme.titleMedium),
 
                 const SizedBox(height: 8),
 
-                _buildRegistrationsList(item),
+                if (item.registrations.isNotEmpty)
+                  _buildRegistrationsList(item)
+                else ...[
+                  const Center(child: Text('Brak wykrytych rejestracji.')),
+                ],
+
+                if (status != null) ...[
+                  const SizedBox(height: 16),
+                  Center(child: Text(status)),
+                ],
+
+                const SizedBox(height: 24),
+                Text('Zarządzanie plikiem', style: theme.textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Center(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () => context
+                            .push('/media/edit/${item.id}')
+                            .then(
+                              (_) => setState(() {
+                                _mediaFuture = _fetchMedia();
+                              }),
+                            ),
+                        icon: Icon(Icons.edit),
+                        label: Text('Edytuj dane pliku'),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => _deleteMedia(context, item.id),
+                        icon: Icon(Icons.delete),
+                        label: Text('Usuń plik'),
+                        style: ButtonStyle(
+                          foregroundColor: WidgetStatePropertyAll(Colors.red),
+                          overlayColor: WidgetStatePropertyAll(Colors.red),
+                          shadowColor: WidgetStatePropertyAll(Colors.red),
+                          surfaceTintColor: WidgetStatePropertyAll(Colors.red),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
