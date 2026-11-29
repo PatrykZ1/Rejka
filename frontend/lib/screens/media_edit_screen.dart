@@ -273,13 +273,17 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
 
       BuildContext c = context;
       if (c.mounted) {
-        ScaffoldMessenger.of(c).showSnackBar(snackBarInfo('Pomyślnie zedytowano plik.'));
+        ScaffoldMessenger.of(
+          c,
+        ).showSnackBar(snackBarInfo('Pomyślnie zedytowano plik.'));
         c.pop();
       }
     } catch (e) {
       BuildContext c = context;
       if (c.mounted) {
-        ScaffoldMessenger.of(c).showSnackBar(snackBarError('Wystąpił błąd przy edycji pliku.'));
+        ScaffoldMessenger.of(
+          c,
+        ).showSnackBar(snackBarError('Wystąpił błąd przy edycji pliku.'));
       }
     }
   }
