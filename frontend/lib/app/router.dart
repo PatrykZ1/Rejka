@@ -57,7 +57,8 @@ final GoRouter router = GoRouter(
     ),
     GoRoute(
       path: '/media/edit/:mediaId',
-      builder: (context, state) => MediaEditScreen(mediaId: int.parse(state.pathParameters['mediaId']!)),
+      builder: (context, state) =>
+          MediaEditScreen(mediaId: int.parse(state.pathParameters['mediaId']!)),
     ),
     GoRoute(
       path: '/registration/contents',

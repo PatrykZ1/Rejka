@@ -1,6 +1,10 @@
+import 'dart:math';
+
 import 'package:boundingbox/api/api_media.dart';
 import 'package:boundingbox/constants.dart';
 import 'package:boundingbox/models/media_item.dart';
+import 'package:boundingbox/models/registration_rating.dart';
+import 'package:boundingbox/widgets/snackbars.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -20,6 +24,7 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
   final _comment = TextEditingController();
   final _lat = TextEditingController();
   final _lon = TextEditingController();
+  String _fileExtension = '';
 
   MediaItem? _item;
   bool _loading = true;
@@ -41,7 +46,11 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
       if (response == null) throw Exception('Brak pliku');
       final item = MediaItem.fromResponse(response);
 
-      _name.text = item.fileName;
+      _fileExtension = item.fileName.split('.').last;
+      _name.text = item.fileName.substring(
+        0,
+        item.fileName.length - (_fileExtension.length + 1),
+      );
       _comment.text = item.comment;
       _lat.text = item.latitude?.toString() ?? '';
       _lon.text = item.longitude?.toString() ?? '';
@@ -72,25 +81,24 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
     super.dispose();
   }
 
-  // Prosty dialog z jednym polem tekstowym (używany do rejestracji i ocen)
   Future<String?> _ask(
-      String title, {
-        String initial = '',
-        TextInputType? type,
-      }) {
+    String title, {
+    String initial = '',
+    TextInputType? type,
+  }) {
     final c = TextEditingController(text: initial);
     return showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (context) => AlertDialog(
         title: Text(title),
         content: TextField(controller: c, autofocus: true, keyboardType: type),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
+            onPressed: () => context.pop(),
             child: const Text('Anuluj'),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(ctx, c.text.trim()),
+            onPressed: () => context.pop(c.text.trim()),
             child: const Text('OK'),
           ),
         ],
@@ -99,22 +107,106 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
   }
 
   Future<void> _addRegistration() async {
-    final text = (await _ask('Nowa rejestracja'))?.toUpperCase();
+    final text = (await _ask('Nowa rejestracja'))
+        ?.toUpperCase()
+        .replaceAll(RegExp(r'[\s-]'), '');
     if (text == null || text.isEmpty || _registrations.contains(text)) return;
+    if (!_plateRegex.hasMatch(text)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          snackBarError('Nieprawidłowy numer rejestracyjny: $text'),
+        );
+      }
+      return;
+    }
     setState(() => _registrations.add(text));
   }
 
-  Future<void> _rate(String registration) async {
-    final text = await _ask(
-      'Ocena dla $registration',
-      initial: _ratings[registration]?.toString() ?? '',
-      type: TextInputType.number,
+  Future<int?> _pickRating(String title, {int? current}) {
+    const size = 240.0;
+    const center = Offset(size / 2, size / 2);
+    const step = 2 * pi / 10;
+    var angle = -((current ?? 1) - 1) * step;
+    int selected() => ((-angle / step).round() % 10) + 1;
+
+    return showDialog<int>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialog) {
+          final theme = Theme.of(context);
+          final s = selected();
+          return AlertDialog(
+            title: Text(title),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.arrow_drop_down, size: 36),
+                GestureDetector(
+                  onPanUpdate: (d) {
+                    final a = (d.localPosition - center).direction;
+                    final b = (d.localPosition - d.delta - center).direction;
+                    setDialog(() => angle += (a - b + pi) % (2 * pi) - pi);
+                  },
+                  onPanEnd: (_) =>
+                      setDialog(() => angle = -(selected() - 1) * step),
+                  child: SizedBox(
+                    width: size,
+                    height: size,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: theme.colorScheme.secondaryContainer,
+                          ),
+                        ),
+                        Text('$s', style: const TextStyle(fontSize: 48)),
+                        for (var k = 1; k <= 10; k++)
+                          Align(
+                            alignment: Alignment(
+                              0.8 * cos(-pi / 2 + (k - 1) * step + angle),
+                              0.8 * sin(-pi / 2 + (k - 1) * step + angle),
+                            ),
+                            child: Text(
+                              '$k',
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: k == s ? FontWeight.bold : null,
+                                color: k == s
+                                    ? theme.colorScheme.primary
+                                    : null,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => context.pop(0),
+                child: const Text('Usuń ocenę'),
+              ),
+              TextButton(onPressed: () => context.pop(), child: const Text('Anuluj')),
+              TextButton(onPressed: () => context.pop(s), child: const Text('OK')),
+            ],
+          );
+        },
+      ),
     );
-    if (text == null) return;
-    final value = num.tryParse(text);
+  }
+
+  Future<void> _rate(String registration) async {
+    final value = await _pickRating(
+      'Ocena dla $registration',
+      current: _ratings[registration]?.toInt(),
+    );
+    if (value == null) return;
     setState(() {
-      // pusta ocena = usunięcie oceny
-      if (value == null) {
+      if (value == 0) {
         _ratings.remove(registration);
       } else {
         _ratings[registration] = value;
@@ -148,19 +240,18 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
   }
 
   void _confirmEdit() {
-    // Wszystkie dane, które można edytować (też te niezmienione)
-    final fileName = _name.text.trim();
+    final fileName = '${_name.text.trim()}.$_fileExtension';
     final latitude = double.tryParse(_lat.text.replaceAll(',', '.'));
     final longitude = double.tryParse(_lon.text.replaceAll(',', '.'));
     final recordedAt = _recordedAt;
     final comment = _comment.text.trim();
     final registrations = _registrations;
-    final ratings = _ratings; // rejestracja -> ocena
+    final ratings = [for (var r in _ratings.entries) RegistrationRating(registration: r.key, rating: r.value.toInt())];
 
     debugPrint(
       'id: ${widget.mediaId}, nazwa: $fileName, położenie: $latitude, $longitude, '
-          'nagrano: $recordedAt, komentarz: $comment, '
-          'rejestracje: $registrations, oceny: $ratings',
+      'nagrano: $recordedAt, komentarz: $comment, '
+      'rejestracje: $registrations, oceny: $ratings',
     );
 
     // TODO: wysłanie danych do API i context.pop()
@@ -176,52 +267,62 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
           ? const Center(child: CircularProgressIndicator())
           : _item == null
           ? Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Błąd przy wczytywaniu danych.'),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: _load,
-              child: const Text('Spróbuj ponownie'),
-            ),
-          ],
-        ),
-      )
-          : _buildForm(),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Błąd przy wczytywaniu danych.'),
+                  const SizedBox(height: 12),
+                  ElevatedButton(
+                    onPressed: _load,
+                    child: const Text('Spróbuj ponownie'),
+                  ),
+                ],
+              ),
+            )
+          : _buildForm(context),
       bottomNavigationBar: loaded
           ? SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => context.pop(),
-                  child: const Text('Odrzuć zmiany'),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => context.pop(),
+                        child: const Text('Odrzuć zmiany'),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: _confirmEdit,
+                        child: const Text('Zapisz zmiany'),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: FilledButton(
-                  onPressed: _confirmEdit,
-                  child: const Text('Zapisz zmiany'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      )
+            )
           : null,
     );
   }
 
-  Widget _buildForm() {
+  Widget _buildForm(BuildContext context) {
     final dateFormat = DateFormat.yMMMMd('pl_PL').add_Hms();
+    final theme = Theme.of(context);
 
     return ListView(
       children: [
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: Text('Edycja danych pliku', style: theme.textTheme.titleLarge),
+        ),
+        const SizedBox(height: 16),
         _buildPreview(),
+        Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 16),
+          child: Center(child: Text('Pogląd pliku')),
+        ),
         Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -283,11 +384,14 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
                   Expanded(
                     child: Text(
                       'Rejestracje',
-                      style: Theme.of(context).textTheme.titleMedium,
+                      style: theme.textTheme.titleMedium,
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.add_circle, color: Colors.green),
+                    icon: Icon(
+                      Icons.add_circle,
+                      color: theme.colorScheme.primary,
+                    ),
                     onPressed: _addRegistration,
                   ),
                 ],
@@ -305,19 +409,24 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
                   ),
                   title: Text(reg),
                   trailing: _ratings[reg] == null
-                      ? IconButton(
-                    icon: const Icon(Icons.stars, color: Colors.amber),
-                    onPressed: () => _rate(reg),
-                  )
+                      ? ActionChip(
+                          avatar: const Icon(
+                            Icons.star,
+                            color: Colors.amber,
+                            size: 18,
+                          ),
+                          label: const Text(''),
+                          onPressed: () => _rate(reg),
+                        )
                       : ActionChip(
-                    avatar: const Icon(
-                      Icons.stars,
-                      color: Colors.amber,
-                      size: 18,
-                    ),
-                    label: Text(_ratings[reg].toString()),
-                    onPressed: () => _rate(reg),
-                  ),
+                          avatar: const Icon(
+                            Icons.star,
+                            color: Colors.amber,
+                            size: 18,
+                          ),
+                          label: Text(_ratings[reg].toString()),
+                          onPressed: () => _rate(reg),
+                        ),
                 ),
             ],
           ),
@@ -326,7 +435,6 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
     );
   }
 
-  // Tylko podgląd, bez edycji pliku
   Widget _buildPreview() {
     final v = _video;
     if (v == null) {
@@ -370,3 +478,32 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
     );
   }
 }
+
+// litera wyróżnika miejsca (wszystkie poza Q) i litera wyróżnika pojazdu (bez B D I O Z Q)
+const _p = '[A-PR-Z]';
+const _l = '[ACEFGHJKLMNPRSTUVWXY]';
+const _n = '[1-9]';
+// grupy cyfr nie mogą być same z zer (np. 000)
+const _d2 = r'(?!00)\d{2}';
+const _d3 = r'(?!000)\d{3}';
+const _d4 = r'(?!0000)\d{4}';
+const _d5 = r'(?!00000)\d{5}';
+
+final _formats = [
+  // samochody (też elektryczne i wodorowe): 2 litery miejsca + 5 znaków
+  '$_p{2}($_d5|$_d4$_l|$_d3$_l{2}|$_n$_l$_d3|$_n$_l{2}$_d2)',
+  // 2 litery miejsca + 4 znaki (motocykle, motorowery, dodatkowe zasoby)
+  '$_p{2}($_d4|$_d3$_l|$_d2$_l$_n|$_l$_d3|$_d2$_l{2}|$_l{2}$_d2)',
+  // 3 litery miejsca + 4 znaki
+  '$_p{3}($_l$_d3|$_d2$_l{2}|$_n$_l$_d2|$_n$_l{2}$_n|$_l{2}$_d2|$_l$_d2$_l|$_l$_n$_l{2})',
+  // zmniejszone: 1 litera województwa + 3 znaki
+  '$_p($_d3|$_d2$_l|$_n$_l$_n|$_l$_d2|$_n$_l{2}|$_l{2}$_n|$_l$_n$_l)',
+  // zabytkowe
+  '$_p{2}($_d2$_l|$_d3)',
+  '$_p{3}($_n$_l|$_d2|$_l$_n)',
+  // tymczasowe: litera + cyfra + 4 cyfry albo 3 cyfry i litera
+  '$_p\\d($_d4|$_d3$_l)',
+  // indywidualne: litera + cyfra + 3-5 znaków, z czego max 2 ostatnie to cyfry
+  '$_p\\d($_p{3,5}|$_p{2,4}\\d|$_p{1,3}\\d\\d)',
+];
+final _plateRegex = RegExp('^(?:${_formats.join('|')})\$');

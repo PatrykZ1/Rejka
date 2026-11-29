@@ -71,7 +71,7 @@ class _MediaListScreenState extends State<MediaListScreen> {
                   const Icon(Icons.error_outline, size: 48),
                   const SizedBox(height: 12),
                   Text(
-                    'Błąd przy wczytywaniu listy plików: ${snapshot.error.toString()}.',
+                    'Błąd przy wczytywaniu listy plików: ${snapshot.error.toString()}',
                     textAlign: TextAlign.center,
                     softWrap: true,
                   ),
@@ -207,9 +207,13 @@ class _MediaListScreenState extends State<MediaListScreen> {
         ),
       ),
       onTap: () {
-        context.push('/media/contents/${item.id}').then((_) => setState(() {
-          _mediaListFuture = _fetchMediaList();
-        }));
+        context
+            .push('/media/contents/${item.id}')
+            .then(
+              (_) => setState(() {
+                _mediaListFuture = _fetchMediaList();
+              }),
+            );
       },
       title: Text(item.fileName, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
