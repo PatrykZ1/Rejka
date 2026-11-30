@@ -268,6 +268,7 @@ public sealed class AdminControllerTests
             DateTimeOffset? recordedAt,
             decimal? latitude,
             decimal? longitude,
+            IReadOnlyCollection<MediaRatingUpdate>? ratings = null,
             CancellationToken cancellationToken = default) =>
             Task.FromResult(false);
 
@@ -285,6 +286,12 @@ public sealed class AdminControllerTests
             IReadOnlyCollection<int> mediaIds,
             CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyDictionary<int, IReadOnlyList<string>>>(new Dictionary<int, IReadOnlyList<string>>());
+
+        public Task<IReadOnlyDictionary<int, IReadOnlyList<MediaRatingRecord>>> GetRatingsByMediaIdsAsync(
+            IReadOnlyCollection<int> mediaIds,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyDictionary<int, IReadOnlyList<MediaRatingRecord>>>(
+                new Dictionary<int, IReadOnlyList<MediaRatingRecord>>());
     }
 
     private sealed class FakeBlobStorage : IBlobStorageService

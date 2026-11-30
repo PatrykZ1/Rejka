@@ -42,7 +42,12 @@ public sealed class UpdateMediaRequest
     public decimal? Longitude { get; set; }
     public DateTimeOffset? RecordedAt { get; set; }
     public string? Comment { get; set; }
+    public IReadOnlyList<RegistrationRatingRequest>? Ratings { get; set; }
 }
+
+public sealed record RegistrationRatingRequest(
+    string Registration,
+    int Rating);
 
 public sealed record PagedMediaResponse(
     IReadOnlyList<MediaItemResponse> Items,

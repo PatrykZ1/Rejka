@@ -529,6 +529,7 @@ public sealed class UploadMediaTests
             DateTimeOffset? recordedAt,
             decimal? latitude,
             decimal? longitude,
+            IReadOnlyCollection<MediaRatingUpdate>? ratings = null,
             CancellationToken cancellationToken = default)
         {
             var media = AddedMedia.Find(m => m.Id == mediaId && m.UserId == userId);
@@ -564,6 +565,14 @@ public sealed class UploadMediaTests
             CancellationToken cancellationToken = default)
         {
             return Task.FromResult<IReadOnlyDictionary<int, IReadOnlyList<string>>>(new Dictionary<int, IReadOnlyList<string>>());
+        }
+
+        public Task<IReadOnlyDictionary<int, IReadOnlyList<MediaRatingRecord>>> GetRatingsByMediaIdsAsync(
+            IReadOnlyCollection<int> mediaIds,
+            CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult<IReadOnlyDictionary<int, IReadOnlyList<MediaRatingRecord>>>(
+                new Dictionary<int, IReadOnlyList<MediaRatingRecord>>());
         }
     }
 }

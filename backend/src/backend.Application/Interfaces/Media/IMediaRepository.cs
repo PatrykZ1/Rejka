@@ -23,6 +23,10 @@ public sealed record MediaSearchPage(
 
 public sealed record UserMediaSizeRecord(int MediaId, string? BlobName);
 
+public sealed record MediaRatingUpdate(string RegistrationNumber, int Rating);
+
+public sealed record MediaRatingRecord(string RegistrationNumber, int? Rating);
+
 public interface IMediaRepository
 {
     Task<int> AddWithActivityRecordAsync(
@@ -61,6 +65,7 @@ public interface IMediaRepository
         DateTimeOffset? recordedAt,
         decimal? latitude,
         decimal? longitude,
+        IReadOnlyCollection<MediaRatingUpdate>? ratings = null,
         CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(
         int mediaId,
@@ -68,6 +73,9 @@ public interface IMediaRepository
         DateTimeOffset deletedAt,
         CancellationToken cancellationToken = default);
     Task<IReadOnlyDictionary<int, IReadOnlyList<string>>> GetRegistrationsByMediaIdsAsync(
+        IReadOnlyCollection<int> mediaIds,
+        CancellationToken cancellationToken = default);
+    Task<IReadOnlyDictionary<int, IReadOnlyList<MediaRatingRecord>>> GetRatingsByMediaIdsAsync(
         IReadOnlyCollection<int> mediaIds,
         CancellationToken cancellationToken = default);
 }

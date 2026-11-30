@@ -492,6 +492,55 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
             pair => (IReadOnlyList<string>)pair.Value);
     }
 
+    public async Task<IReadOnlyDictionary<int, IReadOnlyList<MediaRatingRecord>>> GetRatingsByMediaIdsAsync(
+        IReadOnlyCollection<int> mediaIds,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = mediaIds.Distinct().ToArray();
+        if (ids.Length == 0)
+        {
+            return new Dictionary<int, IReadOnlyList<MediaRatingRecord>>();
+        }
+
+        await using var connection = new SqlConnection(_options.ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+
+        var parameterNames = ids.Select((_, index) => $"@MediaId{index}").ToArray();
+        var sql = $"""
+            SELECT r.[MediaId], reg.[Number], r.[Rating]
+            FROM [Rating] r
+            INNER JOIN [Registration] reg ON reg.[Id] = r.[RegistrationId]
+            WHERE r.[MediaId] IN ({string.Join(", ", parameterNames)})
+            ORDER BY r.[MediaId], reg.[Number];
+            """;
+
+        await using var command = new SqlCommand(sql, connection);
+        for (var index = 0; index < ids.Length; index++)
+        {
+            command.Parameters.Add(new SqlParameter(parameterNames[index], SqlDbType.Int) { Value = ids[index] });
+        }
+
+        var ratings = new Dictionary<int, List<MediaRatingRecord>>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            var mediaId = reader.GetInt32(0);
+            if (!ratings.TryGetValue(mediaId, out var values))
+            {
+                values = [];
+                ratings.Add(mediaId, values);
+            }
+
+            values.Add(new MediaRatingRecord(
+                reader.GetString(1),
+                reader.IsDBNull(2) ? null : reader.GetInt32(2)));
+        }
+
+        return ratings.ToDictionary(
+            pair => pair.Key,
+            pair => (IReadOnlyList<MediaRatingRecord>)pair.Value);
+    }
+
     public async Task<MediaAnalysisWorkItem?> ClaimNextAsync(CancellationToken cancellationToken = default)
     {
         await using var connection = new SqlConnection(_options.ConnectionString);
@@ -764,6 +813,7 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
         DateTimeOffset? recordedAt,
         decimal? latitude,
         decimal? longitude,
+        IReadOnlyCollection<MediaRatingUpdate>? ratings = null,
         CancellationToken cancellationToken = default)
     {
         await using var connection = new SqlConnection(_options.ConnectionString);
@@ -805,6 +855,16 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
             command.Parameters.Add(new SqlParameter("@UserId", SqlDbType.Int) { Value = userId });
 
             var affected = await command.ExecuteNonQueryAsync(cancellationToken);
+            if (affected > 0 && ratings is { Count: > 0 })
+            {
+                await SaveRatingsInTransactionAsync(
+                    connection,
+                    transaction,
+                    mediaId,
+                    ratings,
+                    cancellationToken);
+            }
+
             await transaction.CommitAsync(cancellationToken);
             return affected > 0;
         }
@@ -812,6 +872,72 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
         {
             await transaction.RollbackAsync(cancellationToken);
             throw;
+        }
+    }
+
+    private static async Task SaveRatingsInTransactionAsync(
+        SqlConnection connection,
+        SqlTransaction transaction,
+        int mediaId,
+        IReadOnlyCollection<MediaRatingUpdate> ratings,
+        CancellationToken cancellationToken)
+    {
+        foreach (var rating in ratings)
+        {
+            await using var registrationCommand = new SqlCommand(
+                """
+                SELECT [Id]
+                FROM [Registration] WITH (UPDLOCK, HOLDLOCK)
+                WHERE [Number] = @Number;
+                """,
+                connection,
+                transaction);
+            registrationCommand.Parameters.Add(
+                new SqlParameter("@Number", SqlDbType.NVarChar, 16) { Value = rating.RegistrationNumber });
+            var registrationIdValue = await registrationCommand.ExecuteScalarAsync(cancellationToken);
+            int registrationId;
+            if (registrationIdValue is int existingId)
+            {
+                registrationId = existingId;
+            }
+            else
+            {
+                await using var insertRegistrationCommand = new SqlCommand(
+                    """
+                    INSERT INTO [Registration] ([Number])
+                    VALUES (@Number);
+                    SELECT CAST(SCOPE_IDENTITY() AS INT);
+                    """,
+                    connection,
+                    transaction);
+                insertRegistrationCommand.Parameters.Add(
+                    new SqlParameter("@Number", SqlDbType.NVarChar, 16) { Value = rating.RegistrationNumber });
+                registrationId = Convert.ToInt32(
+                    await insertRegistrationCommand.ExecuteScalarAsync(cancellationToken));
+            }
+
+            await using var ratingCommand = new SqlCommand(
+                """
+                IF EXISTS (
+                    SELECT 1 FROM [Rating] WITH (UPDLOCK, HOLDLOCK)
+                    WHERE [RegistrationId] = @RegistrationId AND [MediaId] = @MediaId
+                )
+                BEGIN
+                    UPDATE [Rating] SET [Rating] = @Rating
+                    WHERE [RegistrationId] = @RegistrationId AND [MediaId] = @MediaId;
+                END
+                ELSE
+                BEGIN
+                    INSERT INTO [Rating] ([RegistrationId], [MediaId], [Rating])
+                    VALUES (@RegistrationId, @MediaId, @Rating);
+                END;
+                """,
+                connection,
+                transaction);
+            ratingCommand.Parameters.Add(new SqlParameter("@RegistrationId", SqlDbType.Int) { Value = registrationId });
+            ratingCommand.Parameters.Add(new SqlParameter("@MediaId", SqlDbType.Int) { Value = mediaId });
+            ratingCommand.Parameters.Add(new SqlParameter("@Rating", SqlDbType.Int) { Value = rating.Rating });
+            await ratingCommand.ExecuteNonQueryAsync(cancellationToken);
         }
     }
 
