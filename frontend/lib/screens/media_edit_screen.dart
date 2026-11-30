@@ -72,8 +72,7 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
       _video?.dispose();
       _video = null;
       _videoFailed = false;
-      final urlExt = item.url.split('.').last.toLowerCase();
-      if (['mp4', 'mov', 'avi', 'mkv', 'webm'].contains(urlExt)) {
+      if (_isVideoUrl(item.url)) {
         _video = VideoPlayerController.networkUrl(Uri.parse(item.url))
           ..initialize().catchError((_) {
             if (mounted) setState(() => _videoFailed = true);
@@ -202,6 +201,17 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
     } catch (e) {
       _snack(snackBarError('Wystąpił błąd przy edycji pliku.'));
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  bool _isVideoUrl(String url) {
+    try {
+      final uri = Uri.parse(url);
+      final path = uri.path.toLowerCase();
+      const videoExtensions = ['.mp4', '.mov', '.avi', '.mkv', '.webm'];
+      return videoExtensions.any((ext) => path.endsWith(ext));
+    } catch (_) {
+      return false;
     }
   }
 
