@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:dio/dio.dart';
 import 'package:json_annotation/json_annotation.dart';
 
@@ -10,14 +11,14 @@ part 'media_upload_request.g.dart';
 )
 class MediaUploadRequest {
   @JsonKey(includeToJson: false)
-  final String filePath;
+  final PlatformFile file;
   final double? latitude;
   final double? longitude;
   final DateTime? recordedAt;
   final String? comment;
 
   MediaUploadRequest({
-    required this.filePath,
+    required this.file,
     this.latitude,
     this.longitude,
     this.recordedAt,
@@ -28,6 +29,10 @@ class MediaUploadRequest {
 
   Future<FormData> toFormData() async => FormData.fromMap({
     ...toJson(),
-    'File': await MultipartFile.fromFile(filePath),
+    'File': MultipartFile.fromStream(
+      () => file.xFile.openRead(),
+      await file.length(),
+      filename: file.name,
+    ),
   });
 }

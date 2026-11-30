@@ -105,12 +105,14 @@ class ApiCore {
     String path, {
     Map<String, dynamic>? queryParameters,
     dynamic data,
+    Options? options,
   }) async {
     try {
       return await _dio.post(
         path,
         queryParameters: queryParameters,
         data: data,
+        options: options,
       );
     } on DioException catch (e) {
       if (e.type == DioExceptionType.badResponse) {

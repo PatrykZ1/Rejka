@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:boundingbox/api/api_media.dart';
 import 'package:boundingbox/api/models/request/media_upload_request.dart';
 import 'package:boundingbox/constants.dart';
+import 'package:boundingbox/exceptions/api_response_exception.dart';
 import 'package:boundingbox/widgets/snackbars.dart';
 import 'package:exif/exif.dart';
 import 'package:file_picker/file_picker.dart';
@@ -20,7 +21,7 @@ class MediaUploadScreen extends StatefulWidget {
 
 class _MediaUploadScreenState extends State<MediaUploadScreen> {
   final _comment = TextEditingController();
-  String? _path;
+  PlatformFile? _file;
   String? _fileName;
   bool _loading = false;
 
@@ -28,8 +29,8 @@ class _MediaUploadScreenState extends State<MediaUploadScreen> {
     final result = await FilePicker.pickFile(type: FileType.media);
     if (result != null) {
       setState(() {
-        _path = result.path;
-        _fileName = _path?.split('/').last;
+        _file = result;
+        _fileName = result.name;
       });
     }
   }
@@ -37,9 +38,10 @@ class _MediaUploadScreenState extends State<MediaUploadScreen> {
   Future<void> _send(BuildContext context) async {
     setState(() => _loading = true);
     try {
+      final file = _file!;
       final request = MediaUploadRequest(
-        filePath: _path!,
-        recordedAt: await _getRecordedAt(_path!),
+        file: file,
+        recordedAt: await _getRecordedAt(file),
         comment: _comment.text.isEmpty ? null : _comment.text,
       );
       await ApiMedia().mediaUpload(request);
@@ -48,6 +50,10 @@ class _MediaUploadScreenState extends State<MediaUploadScreen> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(snackBarInfo('Wgrano plik $_fileName.'));
+      }
+    } on ApiResponseException catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(snackBarError(e.message));
       }
     } catch (e) {
       if (context.mounted) {
@@ -59,7 +65,12 @@ class _MediaUploadScreenState extends State<MediaUploadScreen> {
     if (mounted) setState(() => _loading = false);
   }
 
-  Future<DateTime?> _getRecordedAt(String filePath) async {
+  Future<DateTime?> _getRecordedAt(PlatformFile pickedFile) async {
+    final filePath = pickedFile.path;
+    if (filePath == null) {
+      return null;
+    }
+
     final file = File(filePath);
     final ext = p.extension(filePath).toLowerCase();
 
@@ -112,7 +123,7 @@ class _MediaUploadScreenState extends State<MediaUploadScreen> {
             _loading
                 ? const CircularProgressIndicator()
                 : ElevatedButton(
-                    onPressed: _path == null ? null : () => _send(context),
+                    onPressed: _file == null ? null : () => _send(context),
                     child: const Text('Wyślij'),
                   ),
             const Expanded(flex: 2, child: SizedBox()),

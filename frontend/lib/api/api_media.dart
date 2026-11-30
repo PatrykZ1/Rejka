@@ -26,7 +26,14 @@ class ApiMedia {
   Future<void> mediaUpload(MediaUploadRequest request) async {
     try {
       final formData = await request.toFormData();
-      await _api.post(apiUrlMediaUpload, data: formData);
+      await _api.post(
+        apiUrlMediaUpload,
+        data: formData,
+        options: Options(
+          sendTimeout: const Duration(minutes: 15),
+          receiveTimeout: const Duration(minutes: 15),
+        ),
+      );
     } on DioException catch (e) {
       switch (e.response?.statusCode) {
         case 400:
@@ -42,6 +49,14 @@ class ApiMedia {
         case 415:
           {
             throw ApiResponseException('Niepoprawny format pliku.');
+          }
+        case 409:
+          {
+            throw ApiResponseException('Przekroczono limit miejsca na media.');
+          }
+        case 413:
+          {
+            throw ApiResponseException('Plik przekracza maksymalny rozmiar 400 MB.');
           }
         default:
           {
