@@ -206,7 +206,12 @@ public sealed class RejkaApiIntegrationTests
                     comment = "Updated by integration test",
                     recordedAt,
                     latitude = 40.7128m,
-                    longitude = -74.0060m
+                    longitude = -74.0060m,
+                    ratings = new[]
+                    {
+                        new { registration = "bia1234", rating = 7 },
+                        new { registration = "kr9876a", rating = 9 }
+                    }
                 });
             Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
 
@@ -217,12 +222,17 @@ public sealed class RejkaApiIntegrationTests
             Assert.Equal(40.7128m, updated.Latitude);
             Assert.Equal(-74.0060m, updated.Longitude);
             Assert.Equal(recordedAt, DateTimeOffset.Parse(updated.RecordedAt!, CultureInfo.InvariantCulture));
+            Assert.Equal(new[] { "BIA1234", "KR9876A" }, updated.Registrations);
+            Assert.Equal(
+                new[] { new RatingResponse("BIA1234", 7), new RatingResponse("KR9876A", 9) },
+                updated.Ratings);
 
             var listed = await GetMediaByFileNameAsync(client, updatedFileName);
             var persisted = Assert.Single(listed.Items);
             Assert.Equal(updated.Id, persisted.Id);
             Assert.Equal(updatedFileName, persisted.FileName);
             Assert.Equal("Updated by integration test", persisted.Comment);
+            Assert.Equal(updated.Ratings, persisted.Ratings);
         }
         finally
         {
@@ -407,6 +417,9 @@ public sealed class RejkaApiIntegrationTests
         decimal? Latitude,
         decimal? Longitude,
         string Comment,
-        string? RecordedAt);
+        string? RecordedAt,
+        IReadOnlyList<string> Registrations,
+        IReadOnlyList<RatingResponse> Ratings);
+    private sealed record RatingResponse(string Registration, int Rating);
     private sealed record MediaPageResponse(IReadOnlyList<MediaResponse> Items);
 }

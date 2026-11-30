@@ -149,10 +149,14 @@ public sealed class MediaController : ControllerBase
         var registrations = await _mediaRepository.GetRegistrationsByMediaIdsAsync(
             media.Select(item => item.Id).ToArray(),
             cancellationToken);
+        var ratings = await _mediaRepository.GetRatingsByMediaIdsAsync(
+            media.Select(item => item.Id).ToArray(),
+            cancellationToken);
         var items = media.Select(item => MapToResponse(
             item,
             item.MediaUrl is null ? null : _blobStorageService.GenerateSasUri(item.MediaUrl, TimeSpan.FromHours(24)),
-            registrations.GetValueOrDefault(item.Id, Array.Empty<string>())))
+            registrations.GetValueOrDefault(item.Id, Array.Empty<string>()),
+            ratings.GetValueOrDefault(item.Id, Array.Empty<MediaRatingRecord>())))
             .ToArray();
 
         var totalPages = (int)Math.Ceiling(result.TotalCount / (double)pageSize);
@@ -188,10 +192,12 @@ public sealed class MediaController : ControllerBase
             ? null
             : _blobStorageService.GenerateSasUri(media.MediaUrl, TimeSpan.FromHours(24));
         var registrations = await _mediaRepository.GetRegistrationsByMediaIdsAsync([media.Id], cancellationToken);
+        var ratings = await _mediaRepository.GetRatingsByMediaIdsAsync([media.Id], cancellationToken);
         return Ok(MapToResponse(
             media,
             sasUrl,
-            registrations.GetValueOrDefault(media.Id, Array.Empty<string>())));
+            registrations.GetValueOrDefault(media.Id, Array.Empty<string>()),
+            ratings.GetValueOrDefault(media.Id, Array.Empty<MediaRatingRecord>())));
     }
 
     [Authorize]
@@ -248,9 +254,10 @@ public sealed class MediaController : ControllerBase
 
         if (request.Latitude.HasValue != request.Longitude.HasValue
             || request.Latitude is < -90m or > 90m
-            || request.Longitude is < -180m or > 180m)
+            || request.Longitude is < -180m or > 180m
+            || !HasValidRatings(request.Ratings))
         {
-            return BadRequest(new { message = "Nieprawidłowe współrzędne lokalizacji." });
+            return BadRequest(new { message = "Nieprawidłowe współrzędne lokalizacji lub ratingi tablic rejestracyjnych." });
         }
 
         var existing = await _mediaRepository.GetByIdAsync(mediaId, cancellationToken);
@@ -272,6 +279,11 @@ public sealed class MediaController : ControllerBase
             request.RecordedAt ?? existing.RecordedAt,
             request.Latitude ?? existing.Location?.Latitude,
             request.Longitude ?? existing.Location?.Longitude,
+            request.Ratings?
+                .Select(rating => new MediaRatingUpdate(
+                    rating.Registration.Trim().ToUpperInvariant(),
+                    rating.Rating))
+                .ToArray(),
             cancellationToken);
 
         if (!updated)
@@ -284,10 +296,12 @@ public sealed class MediaController : ControllerBase
             ? null
             : _blobStorageService.GenerateSasUri(media.MediaUrl, TimeSpan.FromHours(24));
         var registrations = await _mediaRepository.GetRegistrationsByMediaIdsAsync([media!.Id], cancellationToken);
+        var ratings = await _mediaRepository.GetRatingsByMediaIdsAsync([media.Id], cancellationToken);
         return Ok(MapToResponse(
             media,
             sasUrl,
-            registrations.GetValueOrDefault(media.Id, Array.Empty<string>())));
+            registrations.GetValueOrDefault(media.Id, Array.Empty<string>()),
+            ratings.GetValueOrDefault(media.Id, Array.Empty<MediaRatingRecord>())));
     }
 
     [Authorize]
@@ -343,10 +357,38 @@ public sealed class MediaController : ControllerBase
         return null;
     }
 
+    private static bool HasValidRatings(IReadOnlyList<RegistrationRatingRequest>? ratings)
+    {
+        if (ratings is null)
+        {
+            return true;
+        }
+
+        var registrations = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var rating in ratings)
+        {
+            if (rating is null || string.IsNullOrWhiteSpace(rating.Registration))
+            {
+                return false;
+            }
+
+            var registration = rating.Registration.Trim().ToUpperInvariant();
+            if (registration.Length is < 4 or > 16
+                || registration.Any(character => !char.IsAsciiLetterOrDigit(character))
+                || !registrations.Add(registration))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private static MediaItemResponse MapToResponse(
         Domain.Media.File media,
         string? sasUrl,
-        IReadOnlyList<string>? registrations = null)
+        IReadOnlyList<string>? registrations = null,
+        IReadOnlyList<MediaRatingRecord>? ratings = null)
     {
         return new MediaItemResponse(
             Id: media.Id,
@@ -359,7 +401,10 @@ public sealed class MediaController : ControllerBase
             UploadedAt: media.UploadedAt.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
             Comment: media.Comment ?? string.Empty,
             Registrations: registrations ?? Array.Empty<string>(),
-            Ratings: Array.Empty<RegistrationRatingResponse>(),
+            Ratings: ratings?
+                .Where(rating => rating.Rating.HasValue)
+                .Select(rating => new RegistrationRatingResponse(rating.RegistrationNumber, rating.Rating!.Value))
+                .ToArray() ?? Array.Empty<RegistrationRatingResponse>(),
             AnalysisStatus: media.AnalysisStatus.ToString().ToUpperInvariant());
     }
 }
