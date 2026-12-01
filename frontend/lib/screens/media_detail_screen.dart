@@ -334,7 +334,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
     final recordedAt = item.recordedAt != null
         ? Text(formatter.format(item.recordedAt!))
         : Text('Brak podanej daty.');
-    final location = item.latitude != null && item.latitude != null
+    final location = item.latitude != null && item.longitude != null
         ? Row(
             children: [
               Expanded(child: Center(child: Text('${item.latitude}°'))),

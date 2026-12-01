@@ -35,9 +35,9 @@ void main() {
     addTearDown(testRouter.dispose);
 
     await tester.pumpWidget(MaterialApp.router(routerConfig: testRouter));
+    await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-
     expect(find.byType(AppDrawer), findsOneWidget);
     await tester.tap(find.text('Twoje media'));
     await tester.pumpAndSettle();
@@ -60,6 +60,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
+    expect(find.byType(AppDrawer), findsOneWidget);
     await tester.tap(find.text('Strona główna'));
     await tester.pumpAndSettle();
 
