@@ -61,6 +61,17 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
     }
   }
 
+  bool _isVideoUrl(String url) {
+    try {
+      final uri = Uri.parse(url);
+      final path = uri.path.toLowerCase();
+      const videoExtensions = ['.mp4', '.mov', '.avi', '.mkv', '.webm'];
+      return videoExtensions.any((ext) => path.endsWith(ext));
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _deleteMedia(BuildContext context, int id) async {
     try {
       await _api.deleteMedia(id);
@@ -139,8 +150,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
 
   Widget _buildMediaDetails(BuildContext context, MediaItem item) {
     final theme = Theme.of(context);
-    final extension = item.url.split('.').last.toLowerCase();
-    final isVideo = ['mp4', 'mov', 'avi', 'mkv', 'webm'].contains(extension);
+    final isVideo = _isVideoUrl(item.url);
 
     String? status;
     if (item.analysisStatus == AnalysisStatus.failed) {
