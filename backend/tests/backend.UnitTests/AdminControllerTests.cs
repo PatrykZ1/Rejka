@@ -269,6 +269,7 @@ public sealed class AdminControllerTests
             decimal? latitude,
             decimal? longitude,
             IReadOnlyCollection<MediaRatingUpdate>? ratings = null,
+            IReadOnlyCollection<string>? removedRegistrations = null,
             CancellationToken cancellationToken = default) =>
             Task.FromResult(false);
 
