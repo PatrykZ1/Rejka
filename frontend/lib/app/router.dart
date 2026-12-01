@@ -1,5 +1,6 @@
 import 'package:boundingbox/api/api_core.dart';
 import 'package:boundingbox/app/navigation_service.dart';
+import 'package:boundingbox/screens/admin_screen.dart';
 import 'package:boundingbox/screens/blank_screen.dart';
 import 'package:boundingbox/screens/login_screen.dart';
 import 'package:boundingbox/screens/media_detail_screen.dart';
@@ -25,6 +26,9 @@ final GoRouter router = GoRouter(
     if (isToken && state.matchedLocation == '/login') {
       return '/';
     }
+    if (state.matchedLocation == '/admin' && !await ApiCore().isAdmin()) {
+      return '/';
+    }
     return null;
   },
   errorBuilder: (context, state) {
@@ -32,6 +36,7 @@ final GoRouter router = GoRouter(
   },
   routes: [
     GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+    GoRoute(path: '/admin', builder: (context, state) => const AdminScreen()),
     GoRoute(
       path: '/register',
       builder: (context, state) => const RegisterScreen(),
