@@ -12,8 +12,8 @@ void main() {
 
   group('Details', () {
     testWidgets('empty fields show information about being empty', (
-        tester,
-        ) async {
+      tester,
+    ) async {
       stubItem(
         mediaResponse(
           comment: '',
@@ -57,7 +57,7 @@ void main() {
 
     testWidgets(
       'completed processing state does not show message about ongoing analysis',
-          (tester) async {
+      (tester) async {
         await open(tester, '/media/contents/42');
         expect(find.textContaining('Odczyt rejestracji w toku'), findsNothing);
         expect(find.textContaining('Wystąpił błąd'), findsNothing);
@@ -86,8 +86,8 @@ void main() {
     });
 
     testWidgets('latitude and longitude should not display "null"', (
-        tester,
-        ) async {
+      tester,
+    ) async {
       stubItem(mediaResponse(latitude: null, longitude: null));
       await open(tester, '/media/contents/42');
       expect(find.textContaining('null'), findsNothing);
@@ -126,8 +126,8 @@ void main() {
   });
 
   testWidgets('Deleting media calls the API and returns to the list', (
-      tester,
-      ) async {
+    tester,
+  ) async {
     stubMediaPages(api, {
       1: mediaPage([mediaResponse()]),
     });

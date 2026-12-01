@@ -14,8 +14,8 @@ void main() {
   group('Edit file name', () {
     for (final name in ['', '   ']) {
       testWidgets('empty name ("$name") is not accepted and shows error', (
-          tester,
-          ) async {
+        tester,
+      ) async {
         stubEdit();
         await open(tester, '/media/edit/42');
         await tester.enterText(field('Nazwa pliku'), name);
@@ -54,7 +54,7 @@ void main() {
 
     testWidgets(
       'file name without extension does not get any extension nor dot at the end',
-          (tester) async {
+      (tester) async {
         stubItem(mediaResponse(fileName: 'noext'));
         stubEdit();
         await open(tester, '/media/edit/42');
@@ -79,8 +79,8 @@ void main() {
     });
 
     testWidgets('file without location or date results in null values in API', (
-        tester,
-        ) async {
+      tester,
+    ) async {
       stubItem(mediaResponse(latitude: null, longitude: null));
       stubEdit();
       await open(tester, '/media/edit/42');
@@ -106,8 +106,8 @@ void main() {
     });
 
     testWidgets('new date is rejected when canceled choosing hour', (
-        tester,
-        ) async {
+      tester,
+    ) async {
       stubItem(mediaResponse(recordedAt: DateTime(2025, 3, 4, 5, 6)));
       stubEdit();
       await open(tester, '/media/edit/42');
@@ -154,8 +154,8 @@ void main() {
     });
 
     testWidgets('empty registration and cancellation do not add anything', (
-        tester,
-        ) async {
+      tester,
+    ) async {
       await open(tester, '/media/edit/42');
       await addPlate(tester, '   ');
       await tester.tap(find.byIcon(Icons.add_circle));
@@ -235,8 +235,8 @@ void main() {
 
     for (final r in [1, 7, 10]) {
       testWidgets('existing rating of $r is unchanged by rating picker', (
-          tester,
-          ) async {
+        tester,
+      ) async {
         stubItem(
           mediaResponse(
             ratings: [
@@ -285,8 +285,8 @@ void main() {
     });
 
     testWidgets('edit cancellation rejects all changes and does not call API', (
-        tester,
-        ) async {
+      tester,
+    ) async {
       await open(tester, '/media/edit/42');
       await tester.enterText(field('Nazwa pliku'), 'changed');
       await tapText(tester, 'Odrzuć zmiany');
@@ -297,10 +297,10 @@ void main() {
 
     testWidgets(
       'missing media file returns error message and reload results in success',
-          (tester) async {
+      (tester) async {
         var calls = 0;
         when(
-              () => api.getMediaItem(42),
+          () => api.getMediaItem(42),
         ).thenAnswer((_) async => ++calls == 1 ? null : mediaResponse());
         await open(tester, '/media/edit/42');
 
@@ -326,18 +326,18 @@ void main() {
   });
 
   testWidgets('Media detail edit saves changed metadata and ratings', (
-      tester,
-      ) async {
+    tester,
+  ) async {
     final recordedAt = DateTime(2025, 3, 4, 5, 6);
     Map<Symbol, dynamic>? editedArguments;
     stubMediaPages(api, {
       1: mediaPage([mediaResponse(recordedAt: recordedAt)]),
     });
     when(
-          () => api.getMediaItem(42),
+      () => api.getMediaItem(42),
     ).thenAnswer((_) async => mediaResponse(recordedAt: recordedAt));
     when(
-          () => api.editMedia(
+      () => api.editMedia(
         42,
         fileName: any(named: 'fileName'),
         latitude: any(named: 'latitude'),
@@ -375,7 +375,7 @@ void main() {
     await tester.pumpAndSettle();
 
     verify(
-          () => api.editMedia(
+      () => api.editMedia(
         42,
         fileName: any(named: 'fileName'),
         latitude: any(named: 'latitude'),

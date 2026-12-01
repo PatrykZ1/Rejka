@@ -49,10 +49,10 @@ MediaItemResponse mediaResponse({
 }
 
 PaginatedMediaResponse mediaPage(
-    List<MediaItemResponse> items, {
-      int page = 1,
-      int totalPages = 1,
-    }) {
+  List<MediaItemResponse> items, {
+  int page = 1,
+  int totalPages = 1,
+}) {
   return PaginatedMediaResponse(
     items: items,
     page: page,
@@ -63,7 +63,7 @@ PaginatedMediaResponse mediaPage(
 
 void stubMediaPages(MockApiMedia api, Map<int, PaginatedMediaResponse> pages) {
   when(
-        () => api.getPagedMedia(
+    () => api.getPagedMedia(
       page: any(named: 'page'),
       pageSize: any(named: 'pageSize'),
       filter: any(named: 'filter'),
@@ -85,7 +85,7 @@ GoRouter createMediaRouter({
       GoRoute(
         path: '/',
         builder: (context, state) =>
-        homeBuilder?.call(context) ?? const HomeScreen(),
+            homeBuilder?.call(context) ?? const HomeScreen(),
       ),
       GoRoute(
         path: '/media/contents',

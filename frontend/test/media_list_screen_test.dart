@@ -12,8 +12,8 @@ void main() {
 
   group('List', () {
     testWidgets('after file removal list updated without removed file', (
-        tester,
-        ) async {
+      tester,
+    ) async {
       when(() => api.deleteMedia(42)).thenAnswer((_) async {});
       await open(tester);
       await tapText(tester, 'camera.jpg');
@@ -26,8 +26,8 @@ void main() {
     });
 
     testWidgets('pagination buttons are locked on the first and last pages', (
-        tester,
-        ) async {
+      tester,
+    ) async {
       stubMediaPages(api, {
         1: mediaPage([mediaResponse()], totalPages: 2),
         2: mediaPage(
@@ -46,8 +46,8 @@ void main() {
           Icons.last_page,
         ])
           tester
-              .widget<IconButton>(find.widgetWithIcon(IconButton, i))
-              .onPressed !=
+                  .widget<IconButton>(find.widgetWithIcon(IconButton, i))
+                  .onPressed !=
               null,
       ];
 
@@ -61,8 +61,8 @@ void main() {
     });
 
     testWidgets('paginated jumps call API with appropriate page number', (
-        tester,
-        ) async {
+      tester,
+    ) async {
       stubMediaPages(api, {
         for (var p = 1; p <= 3; p++)
           p: mediaPage(
@@ -83,7 +83,7 @@ void main() {
         expect(find.text(file), findsOneWidget);
       }
       verify(
-            () => api.getPagedMedia(
+        () => api.getPagedMedia(
           page: 3,
           pageSize: 10,
           filter: any(named: 'filter'),
@@ -96,7 +96,7 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, 800));
       await tester.pumpAndSettle();
       verify(
-            () => api.getPagedMedia(
+        () => api.getPagedMedia(
           page: 1,
           pageSize: 10,
           filter: any(named: 'filter'),
@@ -105,8 +105,8 @@ void main() {
     });
 
     testWidgets('empty list shows message instead of unusable pagination bar', (
-        tester,
-        ) async {
+      tester,
+    ) async {
       stubMediaPages(api, {1: mediaPage([])});
       await open(tester);
 
@@ -118,7 +118,7 @@ void main() {
       final failing = Completer<PaginatedMediaResponse?>();
       var page2Calls = 0;
       when(
-            () => api.getPagedMedia(
+        () => api.getPagedMedia(
           page: any(named: 'page'),
           pageSize: any(named: 'pageSize'),
           filter: any(named: 'filter'),
@@ -149,8 +149,8 @@ void main() {
   });
 
   testWidgets('Media list pagination loads the next page on button tap', (
-      tester,
-      ) async {
+    tester,
+  ) async {
     stubMediaPages(api, {
       1: mediaPage([mediaResponse(fileName: 'first-page.jpg')], totalPages: 2),
       2: mediaPage(
@@ -171,7 +171,7 @@ void main() {
 
     expect(find.text('second-page.jpg'), findsOneWidget);
     verify(
-          () => api.getPagedMedia(
+      () => api.getPagedMedia(
         page: 2,
         pageSize: 10,
         filter: any(named: 'filter'),
@@ -180,11 +180,11 @@ void main() {
   });
 
   testWidgets('Media list retry button reloads after an API error', (
-      tester,
-      ) async {
+    tester,
+  ) async {
     var attempts = 0;
     when(
-          () => api.getPagedMedia(
+      () => api.getPagedMedia(
         page: any(named: 'page'),
         pageSize: any(named: 'pageSize'),
         filter: any(named: 'filter'),
