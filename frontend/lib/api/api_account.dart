@@ -59,8 +59,8 @@ class ApiAccount {
       final response = await _api.post(apiUrlLogin, data: request);
 
       final loginResponse = LoginResponse.fromJson(response.data);
-      _api.saveAccessToken(loginResponse.accessToken);
-      _api.saveRefreshToken(loginResponse.refreshToken);
+      await _api.saveAccessToken(loginResponse.accessToken);
+      await _api.saveRefreshToken(loginResponse.refreshToken);
 
       return loginResponse;
     } on DioException catch (e) {
