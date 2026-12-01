@@ -13,8 +13,7 @@ public sealed class DatabaseInitializer(IOptions<DatabaseOptions> options, ILogg
     {
         if (string.IsNullOrWhiteSpace(_options.ConnectionString))
         {
-            _logger.LogWarning("Connection string is empty. Skipping database initialization.");
-            return;
+            throw new InvalidOperationException("The database connection string is not configured.");
         }
 
         var builder = new SqlConnectionStringBuilder(_options.ConnectionString);
@@ -61,7 +60,8 @@ public sealed class DatabaseInitializer(IOptions<DatabaseOptions> options, ILogg
         if (!connected)
         {
             _logger.LogError("Could not connect to SQL Server after {MaxRetries} attempts.", maxRetries);
-            return;
+            throw new InvalidOperationException(
+                $"Could not connect to database '{targetDatabase}' after {maxRetries} attempts.");
         }
 
         const string schemaSql = """
