@@ -2,6 +2,7 @@ using System.Text;
 using backend.API;
 using backend.Infrastructure;
 using backend.Infrastructure.Analysis;
+using backend.Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -71,7 +72,6 @@ builder.Services.AddAuthentication(options =>
 });
 
 builder.Services.AddAuthorization();
-builder.Services.AddHostedService<DatabaseMigrationBackgroundService>();
 builder.Services.AddHostedService<MediaAnalysisWorker>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddEndpointsApiExplorer();
@@ -105,6 +105,9 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 var app = builder.Build();
+
+var databaseInitializer = app.Services.GetRequiredService<DatabaseInitializer>();
+await databaseInitializer.InitializeAsync(app.Lifetime.ApplicationStopping);
 
 app.UseSwagger();
 app.UseSwaggerUI(c =>
