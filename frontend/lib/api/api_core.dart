@@ -15,8 +15,8 @@ class ApiCore {
     _dio = Dio(
       BaseOptions(
         baseUrl: backendUrl + apiUrl,
-        connectTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 10),
+        connectTimeout: const Duration(seconds: 120),
+        receiveTimeout: const Duration(seconds: 120),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -34,8 +34,8 @@ class ApiCore {
           return handler.next(options);
         },
         // If unauthorized then try to refresh JWT token
-        onResponse: (response, handler) async {
-          if (response.statusCode == 401) {
+        onError: (e, handler) async {
+          if (e.response?.statusCode == 401) {
             try {
               await refresh();
             } catch (e) {
@@ -47,7 +47,7 @@ class ApiCore {
             }
           }
 
-          handler.next(response);
+          handler.next(e);
         },
       ),
     );
@@ -168,8 +168,8 @@ class ApiCore {
       final request = RefreshRequest(refreshToken: token);
       final response = await post('/account/refresh', data: request);
       final tokenResponse = LoginResponse.fromJson(response.data);
-      saveAccessToken(tokenResponse.accessToken);
-      saveRefreshToken(tokenResponse.refreshToken);
+      await saveAccessToken(tokenResponse.accessToken);
+      await saveRefreshToken(tokenResponse.refreshToken);
       return;
     } on DioException catch (e) {
       switch (e.response?.statusCode) {
