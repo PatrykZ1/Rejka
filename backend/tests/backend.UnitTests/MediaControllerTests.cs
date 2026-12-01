@@ -81,6 +81,69 @@ public sealed class MediaControllerTests
         Assert.Equal(0, repository.SearchCallCount);
     }
 
+    [Fact]
+    public async Task UpdateContentItem_NormalizesAndPassesRemovedRegistrations()
+    {
+        var repository = new FakeMediaRepository
+        {
+            Media = new FileImage(
+                7,
+                "clip.png",
+                42,
+                null,
+                DateTimeOffset.UtcNow,
+                null,
+                string.Empty,
+                FileState.Active,
+                null,
+                null),
+            UpdateResult = true
+        };
+        var controller = CreateController(repository, userId: 42);
+
+        var result = await controller.UpdateContentItem(
+            7,
+            new UpdateMediaRequest { RemovedRegistrations = [" bia1234 "] },
+            CancellationToken.None);
+
+        Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(["BIA1234"], repository.RemovedRegistrations);
+    }
+
+    [Fact]
+    public async Task UpdateContentItem_RejectsDuplicateRemovedRegistrations()
+    {
+        var repository = new FakeMediaRepository();
+        var controller = CreateController(repository, userId: 42);
+
+        var result = await controller.UpdateContentItem(
+            7,
+            new UpdateMediaRequest { RemovedRegistrations = ["BIA1234", " bia1234 "] },
+            CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Null(repository.RemovedRegistrations);
+    }
+
+    [Fact]
+    public async Task UpdateContentItem_RejectsRatingAndRemovalForSameRegistration()
+    {
+        var repository = new FakeMediaRepository();
+        var controller = CreateController(repository, userId: 42);
+
+        var result = await controller.UpdateContentItem(
+            7,
+            new UpdateMediaRequest
+            {
+                Ratings = [new RegistrationRatingRequest("BIA1234", 7)],
+                RemovedRegistrations = [" bia1234 "]
+            },
+            CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Null(repository.RemovedRegistrations);
+    }
+
     private static MediaController CreateController(FakeMediaRepository repository, int? userId)
     {
         var storage = new FakeBlobStorageService();
@@ -116,6 +179,9 @@ public sealed class MediaControllerTests
     private sealed class FakeMediaRepository : IMediaRepository
     {
         public MediaSearchPage SearchResult { get; init; } = new([], 0);
+        public MediaFile? Media { get; init; }
+        public bool UpdateResult { get; init; }
+        public IReadOnlyCollection<string>? RemovedRegistrations { get; private set; }
         public int? UserId { get; private set; }
         public MediaSearchQuery? Query { get; private set; }
         public int SearchCallCount { get; private set; }
@@ -146,7 +212,7 @@ public sealed class MediaControllerTests
             Task.FromResult(0L);
 
         public Task<MediaFile?> GetByIdAsync(int mediaId, CancellationToken cancellationToken = default) =>
-            Task.FromResult<MediaFile?>(null);
+            Task.FromResult(Media?.Id == mediaId ? Media : null);
 
         public Task<IReadOnlyList<MediaFile>> GetByUserAsync(
             int userId,
@@ -178,8 +244,12 @@ public sealed class MediaControllerTests
             decimal? latitude,
             decimal? longitude,
             IReadOnlyCollection<MediaRatingUpdate>? ratings = null,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult(false);
+            IReadOnlyCollection<string>? removedRegistrations = null,
+            CancellationToken cancellationToken = default)
+        {
+            RemovedRegistrations = removedRegistrations;
+            return Task.FromResult(UpdateResult);
+        }
 
         public Task<bool> DeleteAsync(
             int mediaId,

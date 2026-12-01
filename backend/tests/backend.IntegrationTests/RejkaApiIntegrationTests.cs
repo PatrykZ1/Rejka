@@ -227,12 +227,22 @@ public sealed class RejkaApiIntegrationTests
                 new[] { new RatingResponse("BIA1234", 7), new RatingResponse("KR9876A", 9) },
                 updated.Ratings);
 
+            using var removalResponse = await client.PatchAsJsonAsync(
+                $"media/content/{uploaded.Media.Id}",
+                new { removedRegistrations = new[] { "bia1234" } });
+            Assert.Equal(HttpStatusCode.OK, removalResponse.StatusCode);
+
+            var afterRemoval = await removalResponse.Content.ReadFromJsonAsync<MediaResponse>(JsonOptions);
+            Assert.NotNull(afterRemoval);
+            Assert.Equal(new[] { "KR9876A" }, afterRemoval.Registrations);
+            Assert.Equal(new[] { new RatingResponse("KR9876A", 9) }, afterRemoval.Ratings);
+
             var listed = await GetMediaByFileNameAsync(client, updatedFileName);
             var persisted = Assert.Single(listed.Items);
             Assert.Equal(updated.Id, persisted.Id);
             Assert.Equal(updatedFileName, persisted.FileName);
             Assert.Equal("Updated by integration test", persisted.Comment);
-            Assert.Equal(updated.Ratings, persisted.Ratings);
+            Assert.Equal(afterRemoval.Ratings, persisted.Ratings);
         }
         finally
         {
