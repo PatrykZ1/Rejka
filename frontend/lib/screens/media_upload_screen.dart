@@ -11,8 +11,19 @@ import 'package:flutter_video_info/flutter_video_info.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
 
+typedef MediaFilePicker = Future<MediaFileSelection?> Function();
+
+class MediaFileSelection {
+  const MediaFileSelection({required this.name, required this.path});
+
+  final String name;
+  final String? path;
+}
+
 class MediaUploadScreen extends StatefulWidget {
-  const MediaUploadScreen({super.key});
+  final MediaFilePicker? filePicker;
+
+  const MediaUploadScreen({super.key, this.filePicker});
 
   @override
   State<MediaUploadScreen> createState() => _MediaUploadScreenState();
@@ -25,11 +36,17 @@ class _MediaUploadScreenState extends State<MediaUploadScreen> {
   bool _loading = false;
 
   Future<void> _pick() async {
-    final result = await FilePicker.pickFile(type: FileType.media);
-    if (result != null) {
+    final selection = widget.filePicker == null
+        ? await FilePicker.pickFile(type: FileType.media).then(
+            (file) => file == null
+                ? null
+                : MediaFileSelection(name: file.name, path: file.path),
+          )
+        : await widget.filePicker!.call();
+    if (selection != null) {
       setState(() {
-        _path = result.path;
-        _fileName = _path?.split('/').last;
+        _path = selection.path;
+        _fileName = selection.name;
       });
     }
   }
