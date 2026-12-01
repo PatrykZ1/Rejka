@@ -4,13 +4,16 @@ import 'package:boundingbox/api/models/response/paginated_media_response.dart';
 import 'package:boundingbox/api/models/response/registration_rating_response.dart';
 import 'package:boundingbox/models/analysis_status.dart';
 import 'package:boundingbox/models/media_filter.dart';
+import 'package:boundingbox/models/registration_rating.dart';
 import 'package:boundingbox/screens/home_screen.dart';
 import 'package:boundingbox/screens/media_detail_screen.dart';
 import 'package:boundingbox/screens/media_edit_screen.dart';
 import 'package:boundingbox/screens/media_list_screen.dart';
 import 'package:boundingbox/screens/media_upload_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart' hide Fake;
 import 'package:go_router/go_router.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
 
 class MockApiMedia extends Mock implements ApiMedia {}
@@ -27,6 +30,7 @@ MediaItemResponse mediaResponse({
   String comment = 'Original comment',
   List<String> registrations = const ['BIA1234'],
   List<RegistrationRatingResponse> ratings = const [],
+  AnalysisStatus analysisStatus = AnalysisStatus.completed,
 }) {
   return MediaItemResponse(
     id: id,
@@ -40,15 +44,15 @@ MediaItemResponse mediaResponse({
     comment: comment,
     registrations: registrations,
     ratings: ratings,
-    analysisStatus: AnalysisStatus.completed,
+    analysisStatus: analysisStatus,
   );
 }
 
 PaginatedMediaResponse mediaPage(
-  List<MediaItemResponse> items, {
-  int page = 1,
-  int totalPages = 1,
-}) {
+    List<MediaItemResponse> items, {
+      int page = 1,
+      int totalPages = 1,
+    }) {
   return PaginatedMediaResponse(
     items: items,
     page: page,
@@ -59,7 +63,7 @@ PaginatedMediaResponse mediaPage(
 
 void stubMediaPages(MockApiMedia api, Map<int, PaginatedMediaResponse> pages) {
   when(
-    () => api.getPagedMedia(
+        () => api.getPagedMedia(
       page: any(named: 'page'),
       pageSize: any(named: 'pageSize'),
       filter: any(named: 'filter'),
@@ -81,7 +85,7 @@ GoRouter createMediaRouter({
       GoRoute(
         path: '/',
         builder: (context, state) =>
-            homeBuilder?.call(context) ?? const HomeScreen(),
+        homeBuilder?.call(context) ?? const HomeScreen(),
       ),
       GoRoute(
         path: '/media/contents',
@@ -110,4 +114,88 @@ GoRouter createMediaRouter({
       ),
     ],
   );
+}
+
+late MockApiMedia api;
+
+var editArgs = <Symbol, dynamic>{};
+
+void setUpMediaTests() {
+  setUpAll(() async {
+    await initializeDateFormatting('pl_PL');
+    registerFallbackValue(FakeMediaFilter());
+    registerFallbackValue(<RegistrationRating>[]);
+  });
+
+  setUp(() {
+    api = MockApiMedia();
+    ApiMedia.mockInstance = api;
+    editArgs = {};
+    stubMediaPages(api, {
+      1: mediaPage([mediaResponse()]),
+    });
+    stubItem(mediaResponse());
+  });
+
+  tearDown(() => ApiMedia.mockInstance = null);
+}
+
+void stubItem(MediaItemResponse item) =>
+    when(() => api.getMediaItem(item.id)).thenAnswer((_) async => item);
+
+dynamic callEdit() => api.editMedia(
+  42,
+  fileName: any(named: 'fileName'),
+  latitude: any(named: 'latitude'),
+  longitude: any(named: 'longitude'),
+  recordedAt: any(named: 'recordedAt'),
+  comment: any(named: 'comment'),
+  registrations: any(named: 'registrations'),
+  ratings: any(named: 'ratings'),
+);
+
+void stubEdit([Future<void> Function()? result]) {
+  when(callEdit).thenAnswer((i) {
+    editArgs = i.namedArguments;
+    return result?.call() ?? Future<void>.value();
+  });
+}
+
+List<String> ratingsSent() => [
+  for (final r in editArgs[#ratings] as List<RegistrationRating>)
+    '${r.registration}:${r.rating}',
+];
+
+Future<void> open(WidgetTester tester, [String? location]) async {
+  tester.view.physicalSize = const Size(800, 2000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final router = createMediaRouter();
+  addTearDown(router.dispose);
+  await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+  await tester.pumpAndSettle();
+  if (location != null) {
+    router.push(location);
+    await tester.pumpAndSettle();
+  }
+}
+
+Future<void> tapText(WidgetTester tester, String text) async {
+  await tester.tap(find.text(text));
+  await tester.pumpAndSettle();
+}
+
+Finder field(String label) => find.widgetWithText(TextField, label);
+
+Future<void> addPlate(WidgetTester tester, String plate) async {
+  await tester.tap(find.byIcon(Icons.add_circle));
+  await tester.pumpAndSettle();
+  await tester.enterText(
+    find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
+    ),
+    plate,
+  );
+  await tapText(tester, 'OK');
 }
