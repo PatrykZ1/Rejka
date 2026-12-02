@@ -49,7 +49,9 @@ class _UserDetailScreenState extends State<AdminUserDetailScreen> {
             'Zmieniono status użytkownika ${user.username} na ${status.toString()}.',
           ),
         );
-        context.pop();
+        setState(() {
+          _userFuture = _fetchUser();
+        });
       }
     } catch (e) {
       if (context.mounted) {
@@ -153,7 +155,8 @@ class _UserDetailScreenState extends State<AdminUserDetailScreen> {
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
                         OutlinedButton.icon(
-                          onPressed: () {},
+                          onPressed: () =>
+                              _showChangeStatusDialog(context, user),
                           icon: Icon(Icons.edit),
                           label: Text('Zmień status użytkownika'),
                         ),
@@ -189,6 +192,49 @@ class _UserDetailScreenState extends State<AdminUserDetailScreen> {
       contentPadding: EdgeInsets.zero,
       title: Text(title),
       subtitle: widget,
+    );
+  }
+
+  void _showChangeStatusDialog(BuildContext context, User user) {
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('Zmień status użytkownika'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: UserStatus.values.length,
+              itemBuilder: (context, index) {
+                final status = UserStatus.values[index];
+                final isCurrent = user.state == status;
+
+                return ListTile(
+                  title: Text(status.toString()),
+                  trailing: isCurrent
+                      ? const Icon(Icons.check, color: Colors.green)
+                      : null,
+                  onTap: () async {
+                    if (!isCurrent) {
+                      await _changeState(context, user, status);
+                    }
+                    if (context.mounted) {
+                      Navigator.of(dialogContext).pop();
+                    }
+                  },
+                );
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Anuluj'),
+            ),
+          ],
+        );
+      },
     );
   }
 }

@@ -391,7 +391,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
             ),
             onTap: () {
               context.push('/admin/users/${user!.id}');
-            }
+            },
           ),
       ],
     );
