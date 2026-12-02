@@ -47,4 +47,14 @@ enum UserSortingType {
     };
     return map[this] ?? "USERNAME";
   }
+
+  toDisplayString() {
+    final Map<UserSortingType, String> map ={
+      username: "Nazwa użytkownika",
+      email: "Email",
+      createdAt: "Data utworzenia konta",
+      deletedAt: "Data usunięcia konta",
+    };
+    return map[this] ?? "Nazwa użytkownika";
+  }
 }

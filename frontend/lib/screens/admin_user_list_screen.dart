@@ -4,6 +4,7 @@ import 'package:boundingbox/models/admin_data.dart';
 import 'package:boundingbox/models/paginated_user_list.dart';
 import 'package:boundingbox/models/user.dart';
 import 'package:boundingbox/models/user_filter.dart';
+import 'package:boundingbox/models/user_status.dart';
 import 'package:boundingbox/widgets/admin_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -20,6 +21,7 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
   late Future<PaginatedUserList?> _future;
 
   int currentPage = 0;
+  UserFilter _filter = const UserFilter();
 
   @override
   void initState() {
@@ -35,7 +37,7 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
   Future<PaginatedUserList?> _fetchUsers() async {
     final response = await _api.getPagedUsers(
       page: currentPage + 1,
-      filter: UserFilter(),
+      filter: _filter,
     );
     if (response == null) {
       return null;
@@ -70,7 +72,8 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
                   const Icon(Icons.error_outline, size: 48),
                   const SizedBox(height: 12),
                   Text(
-                    'Błąd przy wczytywaniu listy użytkowników: ${snapshot.error.toString()}',
+                    'Błąd przy wczytywaniu listy użytkowników: ${snapshot.error
+                        .toString()}',
                     textAlign: TextAlign.center,
                     softWrap: true,
                   ),
@@ -160,7 +163,7 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
           Icon(Icons.image, size: 48, color: Colors.grey),
           SizedBox(height: 8),
           Text(
-            'Brak użytkowników w systemie.',
+            'Brak użytkowników.',
             textAlign: TextAlign.center,
             softWrap: true,
           ),
@@ -170,17 +173,144 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
   }
 
   void _showFilterDialog() {
+    String? username = _filter.searchUsername;
+    String? email = _filter.email;
+    UserSortingType sorting = _filter.sorting;
+    bool sortingDescending = _filter.sortingDescending;
+    UserStatus? state = _filter.state;
+    DateTime? createdFrom = _filter.createdFrom;
+    DateTime? createdTo = _filter.createdTo;
+
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Filtry'),
-        content: const Text('filtry'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Gotowe'),
-          ),
-        ],
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          return AlertDialog(
+            title: const Text('Filtry'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    decoration: const InputDecoration(labelText: 'Nazwa użytkownika'),
+                    controller: TextEditingController(text: username)
+                      ..selection = TextSelection.collapsed(offset: username?.length ?? 0),
+                    onChanged: (val) => username = val.isEmpty ? null : val,
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    decoration: const InputDecoration(labelText: 'E-mail'),
+                    controller: TextEditingController(text: email)
+                      ..selection = TextSelection.collapsed(offset: email?.length ?? 0),
+                    onChanged: (val) => email = val.isEmpty ? null : val,
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<UserSortingType>(
+                    initialValue: sorting,
+                    decoration: const InputDecoration(labelText: 'Sortuj według'),
+                    items: UserSortingType.values.map((type) {
+                      return DropdownMenuItem(
+                        value: type,
+                        child: Text(type.toDisplayString()),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setDialogState(() => sorting = val);
+                      }
+                    },
+                  ),
+                  CheckboxListTile(
+                    title: const Text('Sortowanie malejąco'),
+                    value: sortingDescending,
+                    onChanged: (val) {
+                      setDialogState(() => sortingDescending = val ?? false);
+                    },
+                  ),
+                  const Divider(height: 24),
+                  const Text('Data utworzenia:', style: TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.calendar_today),
+                    label: Text(
+                      createdFrom == null
+                          ? 'Od: Dowolna'
+                          : 'Od: ${createdFrom!.toLocal().toString().split(' ')[0]}',
+                    ),
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: createdFrom ?? DateTime.now(),
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime.now(),
+                      );
+                      if (picked != null) {
+                        setDialogState(() => createdFrom = picked);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.calendar_today),
+                    label: Text(
+                      createdTo == null
+                          ? 'Do: Dowolna'
+                          : 'Do: ${createdTo!.toLocal().toString().split(' ')[0]}',
+                    ),
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: createdTo ?? DateTime.now(),
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime.now(),
+                      );
+                      if (picked != null) {
+                        setDialogState(() => createdTo = picked);
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    _filter = const UserFilter();
+                    currentPage = 0;
+                    _future = _fetchUsers();
+                  });
+                  Navigator.of(context).pop();
+                },
+                child: const Text('Wyczyść', style: TextStyle(color: Colors.red)),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Anuluj'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  setState(() {
+                    _filter = UserFilter(
+                      sorting: sorting,
+                      sortingDescending: sortingDescending,
+                      searchUsername: username,
+                      email: email,
+                      state: state,
+                      createdFrom: createdFrom,
+                      createdTo: createdTo,
+                    );
+                    currentPage = 0;
+                    _future = _fetchUsers();
+                  });
+                  Navigator.of(context).pop();
+                },
+                child: const Text('Zastosuj'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -192,10 +322,11 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
         context
             .push('/admin/users/${user.id}')
             .then(
-              (_) => setState(() {
+              (_) =>
+              setState(() {
                 _future = _fetchUsers();
               }),
-            );
+        );
       },
       title: Text(user.username, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Row(
@@ -255,284 +386,4 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
       ),
     );
   }
-
-  // Widget _buildFilters() {
-  //   return Card(
-  //     margin: const EdgeInsets.only(bottom: 12),
-  //     child: ExpansionTile(
-  //       leading: const Icon(Icons.filter_list),
-  //       title: const Text('Filtry i sortowanie'),
-  //       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-  //       children: [
-  //         TextField(
-  //           controller: _usernameController,
-  //           maxLength: 64,
-  //           buildCounter: hideAdminCounter,
-  //           decoration: const InputDecoration(
-  //             labelText: 'Nazwa użytkownika',
-  //             prefixIcon: Icon(Icons.person_search),
-  //           ),
-  //         ),
-  //         const SizedBox(height: 8),
-  //         TextField(
-  //           controller: _emailController,
-  //           maxLength: 255,
-  //           buildCounter: hideAdminCounter,
-  //           keyboardType: TextInputType.emailAddress,
-  //           decoration: const InputDecoration(
-  //             labelText: 'Adres e-mail',
-  //             prefixIcon: Icon(Icons.alternate_email),
-  //           ),
-  //         ),
-  //         const SizedBox(height: 12),
-  //         DropdownButtonFormField<String>(
-  //           initialValue: _stateFilter,
-  //           decoration: const InputDecoration(labelText: 'Stan konta'),
-  //           items: const [
-  //             DropdownMenuItem(value: 'ALL', child: Text('Wszystkie stany')),
-  //             DropdownMenuItem(value: 'ACTIVE', child: Text('Aktywny')),
-  //             DropdownMenuItem(value: 'ADMIN', child: Text('Administrator')),
-  //             DropdownMenuItem(value: 'BLOCKED', child: Text('Zablokowany')),
-  //             DropdownMenuItem(value: 'DELETED', child: Text('Usunięty')),
-  //           ],
-  //           onChanged: (value) {
-  //             if (value != null) setState(() => _stateFilter = value);
-  //           },
-  //         ),
-  //         const SizedBox(height: 12),
-  //         DropdownButtonFormField<String>(
-  //           initialValue: _sorting,
-  //           decoration: const InputDecoration(labelText: 'Sortuj według'),
-  //           items: const [
-  //             DropdownMenuItem(value: 'USERNAME', child: Text('Nazwa')),
-  //             DropdownMenuItem(value: 'EMAIL', child: Text('E-mail')),
-  //             DropdownMenuItem(
-  //               value: 'CREATED_AT',
-  //               child: Text('Data utworzenia'),
-  //             ),
-  //             DropdownMenuItem(
-  //               value: 'DELETED_AT',
-  //               child: Text('Data usunięcia'),
-  //             ),
-  //           ],
-  //           onChanged: (value) {
-  //             if (value != null) setState(() => _sorting = value);
-  //           },
-  //         ),
-  //         SwitchListTile(
-  //           contentPadding: EdgeInsets.zero,
-  //           title: const Text('Sortowanie malejące'),
-  //           value: _sortingDescending,
-  //           onChanged: (value) => setState(() => _sortingDescending = value),
-  //         ),
-  //         Row(
-  //           children: [
-  //             Expanded(
-  //               child: AdminDatePickerField(
-  //                 label: 'Utworzono od',
-  //                 value: _createdFrom,
-  //                 onChanged: (value) => setState(() => _createdFrom = value),
-  //               ),
-  //             ),
-  //             const SizedBox(width: 8),
-  //             Expanded(
-  //               child: AdminDatePickerField(
-  //                 label: 'Utworzono do',
-  //                 value: _createdTo,
-  //                 onChanged: (value) => setState(() => _createdTo = value),
-  //               ),
-  //             ),
-  //           ],
-  //         ),
-  //         const SizedBox(height: 12),
-  //         Row(
-  //           children: [
-  //             TextButton(
-  //               onPressed: _clearFilters,
-  //               child: const Text('Wyczyść'),
-  //             ),
-  //             const Spacer(),
-  //             FilledButton.icon(
-  //               onPressed: _applyFilters,
-  //               icon: const Icon(Icons.search),
-  //               label: const Text('Szukaj'),
-  //             ),
-  //           ],
-  //         ),
-  //       ],
-  //     ),
-  //   );
-  // }
-}
-
-// class _AdminUserDetailsDialog extends StatefulWidget {
-//   const _AdminUserDetailsDialog({required this.userId});
-//
-//   final int userId;
-//
-//   @override
-//   State<_AdminUserDetailsDialog> createState() =>
-//       _AdminUserDetailsDialogState();
-// }
-//
-// class _AdminUserDetailsDialogState extends State<_AdminUserDetailsDialog> {
-//   final _api = ApiAdmin();
-//   late final Future<AdminUser> _future = _api.getUser(widget.userId);
-//   String? _newState;
-//   bool _saving = false;
-//
-//   @override
-//   Widget build(BuildContext context) {
-//     return AlertDialog(
-//       title: const Text('Szczegóły użytkownika'),
-//       content: FutureBuilder<AdminUser>(
-//         future: _future,
-//         builder: (context, snapshot) {
-//           if (snapshot.connectionState == ConnectionState.waiting) {
-//             return const SizedBox(
-//               height: 100,
-//               child: Center(child: CircularProgressIndicator()),
-//             );
-//           }
-//           if (snapshot.hasError) {
-//             return Text(snapshot.error.toString());
-//           }
-//           if (!snapshot.hasData) {
-//             return const Text('Nie znaleziono użytkownika.');
-//           }
-//           return _buildDetails(snapshot.data!);
-//         },
-//       ),
-//       actions: [
-//         TextButton(
-//           onPressed: _saving ? null : () => Navigator.pop(context, false),
-//           child: const Text('Zamknij'),
-//         ),
-//       ],
-//     );
-//   }
-//
-//   Widget _buildDetails(AdminUser user) {
-//     final availableStates = switch (user.state.toUpperCase()) {
-//       'ACTIVE' => const ['ADMIN', 'BLOCKED', 'DELETED'],
-//       'ADMIN' => const ['ACTIVE', 'DELETED'],
-//       'BLOCKED' => const ['ACTIVE', 'DELETED'],
-//       _ => const <String>[],
-//     };
-//
-//     return Column(
-//       mainAxisSize: MainAxisSize.min,
-//       crossAxisAlignment: CrossAxisAlignment.start,
-//       children: [
-//         Text(user.username, style: Theme.of(context).textTheme.titleLarge),
-//         const SizedBox(height: 8),
-//         SelectableText(user.email),
-//         const SizedBox(height: 8),
-//         Text('ID: ${user.id}'),
-//         Text('Utworzono: ${formatAdminDate(user.createdAt)}'),
-//         if (user.deletedAt != null)
-//           Text('Usunięto: ${formatAdminDate(user.deletedAt)}'),
-//         const SizedBox(height: 8),
-//         AdminStateChip(state: user.state),
-//         if (availableStates.isNotEmpty) ...[
-//           const SizedBox(height: 12),
-//           DropdownButtonFormField<String>(
-//             initialValue: _newState,
-//             decoration: const InputDecoration(labelText: 'Zmień stan konta'),
-//             items: [
-//               for (final state in availableStates)
-//                 DropdownMenuItem(value: state, child: Text(_stateLabel(state))),
-//             ],
-//             onChanged: _saving
-//                 ? null
-//                 : (value) => setState(() => _newState = value),
-//           ),
-//           const SizedBox(height: 8),
-//           SizedBox(
-//             width: double.infinity,
-//             child: FilledButton(
-//               onPressed: _newState == null || _saving
-//                   ? null
-//                   : () => _saveState(user.id),
-//               child: _saving
-//                   ? const SizedBox(
-//                       width: 18,
-//                       height: 18,
-//                       child: CircularProgressIndicator(strokeWidth: 2),
-//                     )
-//                   : const Text('Zapisz zmianę'),
-//             ),
-//           ),
-//         ] else
-//           const Padding(
-//             padding: EdgeInsets.only(top: 8),
-//             child: Text('Stan usunięty jest nieodwracalny.'),
-//           ),
-//       ],
-//     );
-//   }
-//
-//   Future<void> _saveState(int userId) async {
-//     final targetState = _newState;
-//     if (targetState == null) return;
-//     if (targetState == 'DELETED' || targetState == 'ADMIN') {
-//       final isDeletion = targetState == 'DELETED';
-//       final confirmed = await showDialog<bool>(
-//         context: context,
-//         builder: (context) => AlertDialog(
-//           title: Text(
-//             isDeletion ? 'Usunąć konto?' : 'Nadać uprawnienia admina?',
-//           ),
-//           content: Text(
-//             isDeletion
-//                 ? 'Usunięcie jest nieodwracalne. Użytkownik utraci dostęp do konta.'
-//                 : 'Użytkownik otrzyma dostęp do funkcji administracyjnych.',
-//           ),
-//           actions: [
-//             TextButton(
-//               onPressed: () => Navigator.pop(context, false),
-//               child: const Text('Anuluj'),
-//             ),
-//             FilledButton(
-//               onPressed: () => Navigator.pop(context, true),
-//               child: Text(isDeletion ? 'Usuń konto' : 'Nadaj uprawnienia'),
-//             ),
-//           ],
-//         ),
-//       );
-//       if (confirmed != true || !mounted) {
-//         return;
-//       }
-//     }
-//
-//     setState(() => _saving = true);
-//     try {
-//       await _api.updateUserState(userId, targetState);
-//       if (mounted) Navigator.pop(context, true);
-//     } catch (error) {
-//       if (!mounted) return;
-//       setState(() => _saving = false);
-//       ScaffoldMessenger.of(
-//         context,
-//       ).showSnackBar(SnackBar(content: Text(error.toString())));
-//     }
-//   }
-// }
-
-String _stateLabel(String state) => switch (state) {
-  'ACTIVE' => 'Aktywny',
-  'ADMIN' => 'Administrator',
-  'BLOCKED' => 'Zablokowany',
-  'DELETED' => 'Usunięty',
-  _ => state,
-};
-
-DateTime? _endOfDay(DateTime? date) {
-  if (date == null) return null;
-  return DateTime(date.year, date.month, date.day, 23, 59, 59, 999, 999);
-}
-
-String? _trimmedOrNull(String value) {
-  final trimmed = value.trim();
-  return trimmed.isEmpty ? null : trimmed;
 }
