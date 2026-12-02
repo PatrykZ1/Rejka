@@ -369,9 +369,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
           'Komentarz',
           Text(item.comment.isEmpty ? 'Brak komentarza.' : item.comment),
         ),
-        if (widget.admin) ...[
-          // user tile
-          ]
+        if (widget.admin)
+          UserTile(id: item.userId)
       ],
     );
   }
