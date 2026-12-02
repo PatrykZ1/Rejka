@@ -49,7 +49,7 @@ enum UserSortingType {
   }
 
   toDisplayString() {
-    final Map<UserSortingType, String> map ={
+    final Map<UserSortingType, String> map = {
       username: "Nazwa użytkownika",
       email: "Email",
       createdAt: "Data utworzenia konta",

@@ -1,11 +1,9 @@
 import 'package:boundingbox/api/api_admin.dart';
 import 'package:boundingbox/constants.dart';
-import 'package:boundingbox/models/admin_data.dart';
 import 'package:boundingbox/models/paginated_user_list.dart';
 import 'package:boundingbox/models/user.dart';
 import 'package:boundingbox/models/user_filter.dart';
 import 'package:boundingbox/models/user_status.dart';
-import 'package:boundingbox/widgets/admin_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -72,8 +70,7 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
                   const Icon(Icons.error_outline, size: 48),
                   const SizedBox(height: 12),
                   Text(
-                    'Błąd przy wczytywaniu listy użytkowników: ${snapshot.error
-                        .toString()}',
+                    'Błąd przy wczytywaniu listy użytkowników: ${snapshot.error.toString()}',
                     textAlign: TextAlign.center,
                     softWrap: true,
                   ),
@@ -193,22 +190,30 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   TextField(
-                    decoration: const InputDecoration(labelText: 'Nazwa użytkownika'),
+                    decoration: const InputDecoration(
+                      labelText: 'Nazwa użytkownika',
+                    ),
                     controller: TextEditingController(text: username)
-                      ..selection = TextSelection.collapsed(offset: username?.length ?? 0),
+                      ..selection = TextSelection.collapsed(
+                        offset: username?.length ?? 0,
+                      ),
                     onChanged: (val) => username = val.isEmpty ? null : val,
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     decoration: const InputDecoration(labelText: 'E-mail'),
                     controller: TextEditingController(text: email)
-                      ..selection = TextSelection.collapsed(offset: email?.length ?? 0),
+                      ..selection = TextSelection.collapsed(
+                        offset: email?.length ?? 0,
+                      ),
                     onChanged: (val) => email = val.isEmpty ? null : val,
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<UserSortingType>(
                     initialValue: sorting,
-                    decoration: const InputDecoration(labelText: 'Sortuj według'),
+                    decoration: const InputDecoration(
+                      labelText: 'Sortuj według',
+                    ),
                     items: UserSortingType.values.map((type) {
                       return DropdownMenuItem(
                         value: type,
@@ -229,7 +234,10 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
                     },
                   ),
                   const Divider(height: 24),
-                  const Text('Data utworzenia:', style: TextStyle(fontWeight: FontWeight.bold)),
+                  const Text(
+                    'Data utworzenia:',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.calendar_today),
@@ -283,7 +291,10 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
                   });
                   Navigator.of(context).pop();
                 },
-                child: const Text('Wyczyść', style: TextStyle(color: Colors.red)),
+                child: const Text(
+                  'Wyczyść',
+                  style: TextStyle(color: Colors.red),
+                ),
               ),
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
@@ -322,11 +333,10 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
         context
             .push('/admin/users/${user.id}')
             .then(
-              (_) =>
-              setState(() {
+              (_) => setState(() {
                 _future = _fetchUsers();
               }),
-        );
+            );
       },
       title: Text(user.username, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Row(

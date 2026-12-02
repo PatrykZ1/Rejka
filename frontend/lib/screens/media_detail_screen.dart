@@ -3,7 +3,6 @@ import 'package:boundingbox/constants.dart';
 import 'package:boundingbox/models/analysis_status.dart';
 import 'package:boundingbox/models/user.dart';
 import 'package:boundingbox/widgets/snackbars.dart';
-import 'package:boundingbox/widgets/user_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';

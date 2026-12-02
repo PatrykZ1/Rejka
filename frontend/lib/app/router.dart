@@ -1,4 +1,3 @@
-import 'package:boundingbox/api/api_admin.dart';
 import 'package:boundingbox/api/api_core.dart';
 import 'package:boundingbox/api/api_media.dart';
 import 'package:boundingbox/app/navigation_service.dart';
@@ -16,7 +15,6 @@ import 'package:boundingbox/screens/register_screen.dart';
 import 'package:boundingbox/screens/registration_detail_screen.dart';
 import 'package:boundingbox/screens/registration_list_screen.dart';
 import 'package:boundingbox/widgets/drawer.dart';
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../screens/home_screen.dart';

@@ -4,7 +4,6 @@ import 'package:boundingbox/models/user.dart';
 import 'package:boundingbox/models/user_status.dart';
 import 'package:boundingbox/widgets/snackbars.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 class AdminUserDetailScreen extends StatefulWidget {
