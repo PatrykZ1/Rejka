@@ -1,8 +1,10 @@
+import 'package:boundingbox/api/api_admin.dart';
 import 'package:boundingbox/api/api_core.dart';
 import 'package:boundingbox/api/api_media.dart';
 import 'package:boundingbox/app/navigation_service.dart';
 import 'package:boundingbox/screens/admin_screen.dart';
 import 'package:boundingbox/screens/admin_stats_screen.dart';
+import 'package:boundingbox/screens/admin_users_tab.dart';
 import 'package:boundingbox/screens/blank_screen.dart';
 import 'package:boundingbox/screens/login_screen.dart';
 import 'package:boundingbox/screens/media_detail_screen.dart';
@@ -42,6 +44,14 @@ final GoRouter router = GoRouter(
     GoRoute(
       path: '/admin/stats',
       builder: (context, state) => const AdminStatsScreen(),
+    ),
+    GoRoute(
+      path: '/admin/users',
+      builder: (context, state) => const AdminUsersScreen(),
+    ),
+    GoRoute(
+      path: '/admin/media',
+      builder: (context, state) => MediaListScreen(api: ApiAdmin()),
     ),
     GoRoute(
       path: '/register',

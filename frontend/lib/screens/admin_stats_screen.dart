@@ -30,7 +30,6 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text(applicationName)),
-      drawer: const AppDrawer(),
       body: FutureBuilder<AdminStatsExport>(
         future: _statsFuture,
         builder: (context, snapshot) {
@@ -86,7 +85,7 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Kondycja systemu',
+                  'Statystyki systemu',
                   style: theme.textTheme.headlineSmall,
                 ),
               ),

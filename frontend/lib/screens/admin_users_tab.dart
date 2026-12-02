@@ -3,14 +3,14 @@ import 'package:boundingbox/models/admin_data.dart';
 import 'package:boundingbox/widgets/admin_controls.dart';
 import 'package:flutter/material.dart';
 
-class AdminUsersTab extends StatefulWidget {
-  const AdminUsersTab({super.key});
+class AdminUsersScreen extends StatefulWidget {
+  const AdminUsersScreen({super.key});
 
   @override
-  State<AdminUsersTab> createState() => _AdminUsersTabState();
+  State<AdminUsersScreen> createState() => _AdminUsersScreenState();
 }
 
-class _AdminUsersTabState extends State<AdminUsersTab> {
+class _AdminUsersScreenState extends State<AdminUsersScreen> {
   final _api = ApiAdmin();
   final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
