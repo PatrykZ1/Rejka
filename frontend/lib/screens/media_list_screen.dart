@@ -242,24 +242,35 @@ class _MediaListScreenState extends State<MediaListScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   TextField(
-                    decoration: const InputDecoration(labelText: 'Szukaj po tytule'),
+                    decoration: const InputDecoration(
+                      labelText: 'Szukaj po tytule',
+                    ),
                     controller: TextEditingController(text: searchTitle)
-                      ..selection = TextSelection.collapsed(offset: searchTitle?.length ?? 0),
+                      ..selection = TextSelection.collapsed(
+                        offset: searchTitle?.length ?? 0,
+                      ),
                     onChanged: (val) => searchTitle = val.isEmpty ? null : val,
                   ),
                   if (widget.admin) ...[
                     const SizedBox(height: 12),
                     TextField(
-                      decoration: const InputDecoration(labelText: 'Nazwa użytkownika'),
+                      decoration: const InputDecoration(
+                        labelText: 'Nazwa użytkownika',
+                      ),
                       controller: TextEditingController(text: searchUsername)
-                        ..selection = TextSelection.collapsed(offset: searchUsername?.length ?? 0),
-                      onChanged: (val) => searchUsername = val.isEmpty ? null : val,
+                        ..selection = TextSelection.collapsed(
+                          offset: searchUsername?.length ?? 0,
+                        ),
+                      onChanged: (val) =>
+                          searchUsername = val.isEmpty ? null : val,
                     ),
                   ],
                   const SizedBox(height: 16),
                   DropdownButtonFormField<MediaSortingType>(
                     initialValue: sorting,
-                    decoration: const InputDecoration(labelText: 'Sortuj według'),
+                    decoration: const InputDecoration(
+                      labelText: 'Sortuj według',
+                    ),
                     items: MediaSortingType.values.map((type) {
                       return DropdownMenuItem(
                         value: type,
@@ -280,7 +291,10 @@ class _MediaListScreenState extends State<MediaListScreen> {
                     },
                   ),
                   const Divider(height: 24),
-                  const Text('Data nagrania:', style: TextStyle(fontWeight: FontWeight.bold)),
+                  const Text(
+                    'Data nagrania:',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.calendar_today),
@@ -334,7 +348,10 @@ class _MediaListScreenState extends State<MediaListScreen> {
                   });
                   Navigator.of(context).pop();
                 },
-                child: const Text('Wyczyść', style: TextStyle(color: Colors.red)),
+                child: const Text(
+                  'Wyczyść',
+                  style: TextStyle(color: Colors.red),
+                ),
               ),
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),

@@ -7,7 +7,7 @@ import 'package:boundingbox/api/models/response/media_item_response.dart';
 import 'package:boundingbox/api/models/response/paginated_media_response.dart';
 import 'package:boundingbox/api/models/response/paginated_user_response.dart';
 import 'package:boundingbox/exceptions/api_response_exception.dart';
-import 'package:boundingbox/models/admin_data.dart';
+import 'package:boundingbox/models/admin_stats_export.dart';
 import 'package:boundingbox/models/media_filter.dart';
 import 'package:boundingbox/models/registration_rating.dart';
 import 'package:boundingbox/models/user_filter.dart';

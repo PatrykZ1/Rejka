@@ -120,7 +120,6 @@ class ApiMedia implements IApiMedia {
         "recordedFrom": filter.recordedFrom?.toUtc().toIso8601String(),
         "recordedTo": filter.recordedTo?.toUtc().toIso8601String(),
       });
-      print(queryParameters);
       final response = await _api.get(
         apiUrlMediaContent,
         queryParameters: queryParameters,
