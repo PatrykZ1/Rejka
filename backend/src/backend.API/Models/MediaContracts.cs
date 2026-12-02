@@ -52,7 +52,6 @@ public sealed record RegistrationRatingRequest(
 
 public sealed record PagedMediaResponse(
     IReadOnlyList<MediaItemResponse> Items,
-    int Page,
-    int PageSize,
-    int Total,
+    int TotalCount,
+    int CurrentPage,
     int TotalPages);
