@@ -93,17 +93,14 @@ public sealed class MediaController : ControllerBase
     public async Task<IActionResult> GetContent(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
-        [FromQuery] string? sorting = null,
+        [FromQuery] string sorting = "TITLE",
         [FromQuery] bool sortingDescending = false,
-        [FromQuery] string? searchNumber = null,
-        [FromQuery] string? fileName = null,
-        [FromQuery] string? comment = null,
+        [FromQuery] string? searchTitle = null,
         [FromQuery] decimal? latitude = null,
         [FromQuery] decimal? longitude = null,
         [FromQuery] double radiusKm = 5.0,
         [FromQuery] DateTimeOffset? recordedFrom = null,
         [FromQuery] DateTimeOffset? recordedTo = null,
-        [FromQuery] int? rating = null,
         CancellationToken cancellationToken = default)
     {
         var userId = GetCurrentUserId();
@@ -117,9 +114,9 @@ public sealed class MediaController : ControllerBase
             return BadRequest(new { message = "Parametry page muszą być dodatnie; pageSize musi mieścić się w zakresie 1-100." });
         }
 
-        sorting = string.IsNullOrWhiteSpace(sorting) ? null : sorting.Trim().ToUpperInvariant();
-        if (sorting is not null and not ("NUMBER" or "RECORDED_AT" or "RATING")
-            || searchNumber?.Length > 16
+        sorting = string.IsNullOrWhiteSpace(sorting) ? "TITLE" : sorting.Trim().ToUpperInvariant();
+        if (sorting is not ("TITLE" or "RECORDED_AT" or "RATING")
+            || searchTitle?.Length > 255
             || latitude.HasValue != longitude.HasValue
             || latitude is < -90m or > 90m
             || longitude is < -180m or > 180m
@@ -135,15 +132,12 @@ public sealed class MediaController : ControllerBase
             pageSize,
             sorting,
             sortingDescending,
-            string.IsNullOrWhiteSpace(searchNumber) ? null : searchNumber.Trim().ToUpperInvariant(),
-            string.IsNullOrWhiteSpace(fileName) ? null : fileName.Trim(),
-            string.IsNullOrWhiteSpace(comment) ? null : comment.Trim(),
+            string.IsNullOrWhiteSpace(searchTitle) ? null : searchTitle.Trim(),
             latitude,
             longitude,
             radiusKm,
             recordedFrom,
-            recordedTo,
-            rating);
+            recordedTo);
         var result = await _mediaRepository.SearchByUserAsync(userId.Value, query, cancellationToken);
         var media = result.Items;
         var registrations = await _mediaRepository.GetRegistrationsByMediaIdsAsync(

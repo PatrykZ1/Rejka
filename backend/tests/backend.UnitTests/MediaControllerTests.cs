@@ -29,15 +29,12 @@ public sealed class MediaControllerTests
             pageSize: 10,
             sorting: "rating",
             sortingDescending: true,
-            searchNumber: " bia ",
-            fileName: " clip ",
-            comment: " night ",
+            searchTitle: " clip ",
             latitude: 52.2m,
             longitude: 21m,
             radiusKm: 8,
             recordedFrom: recordedFrom,
-            recordedTo: recordedTo,
-            rating: 6);
+            recordedTo: recordedTo);
 
         var response = Assert.IsType<PagedMediaResponse>(Assert.IsType<OkObjectResult>(result).Value);
         Assert.Equal(42, repository.UserId);
@@ -45,15 +42,12 @@ public sealed class MediaControllerTests
         Assert.Equal(10, repository.Query.PageSize);
         Assert.Equal("RATING", repository.Query.Sorting);
         Assert.True(repository.Query.SortingDescending);
-        Assert.Equal("BIA", repository.Query.SearchNumber);
-        Assert.Equal("clip", repository.Query.FileName);
-        Assert.Equal("night", repository.Query.Comment);
+        Assert.Equal("clip", repository.Query.SearchTitle);
         Assert.Equal(52.2m, repository.Query.Latitude);
         Assert.Equal(21m, repository.Query.Longitude);
         Assert.Equal(8, repository.Query.RadiusKm);
         Assert.Equal(recordedFrom, repository.Query.RecordedFrom);
         Assert.Equal(recordedTo, repository.Query.RecordedTo);
-        Assert.Equal(6, repository.Query.Rating);
         Assert.Equal(31, response.TotalCount);
         Assert.Equal(2, response.CurrentPage);
         Assert.Equal(4, response.TotalPages);
@@ -64,6 +58,32 @@ public sealed class MediaControllerTests
         Assert.Equal(
             ["items", "totalCount", "currentPage", "totalPages"],
             json.RootElement.EnumerateObject().Select(property => property.Name));
+    }
+
+    [Fact]
+    public async Task GetContent_UsesTitleSortingByDefault()
+    {
+        var repository = new FakeMediaRepository();
+        var controller = CreateController(repository, userId: 42);
+
+        var result = await controller.GetContent();
+
+        Assert.IsType<OkObjectResult>(result);
+        Assert.Equal("TITLE", repository.Query!.Sorting);
+        Assert.False(repository.Query.SortingDescending);
+        Assert.Equal(5.0, repository.Query.RadiusKm);
+    }
+
+    [Fact]
+    public async Task GetContent_RejectsSortingValuesOutsideDocumentedOptions()
+    {
+        var repository = new FakeMediaRepository();
+        var controller = CreateController(repository, userId: 42);
+
+        var result = await controller.GetContent(sorting: "NUMBER");
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Equal(0, repository.SearchCallCount);
     }
 
     [Fact]

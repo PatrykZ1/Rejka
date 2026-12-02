@@ -5,17 +5,14 @@ namespace backend.Application.Interfaces.Media;
 public sealed record MediaSearchQuery(
     int Page,
     int PageSize,
-    string? Sorting,
+    string Sorting,
     bool SortingDescending,
-    string? SearchNumber,
-    string? FileName,
-    string? Comment,
+    string? SearchTitle,
     decimal? Latitude,
     decimal? Longitude,
     double RadiusKm,
     DateTimeOffset? RecordedFrom,
-    DateTimeOffset? RecordedTo,
-    int? Rating);
+    DateTimeOffset? RecordedTo);
 
 public sealed record MediaSearchPage(
     IReadOnlyList<MediaFile> Items,
