@@ -1,6 +1,7 @@
 import 'package:boundingbox/api/api_core.dart';
 import 'package:boundingbox/app/router.dart';
 import 'package:boundingbox/constants.dart';
+import 'package:boundingbox/screens/media_list_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -19,7 +20,7 @@ void main() {
     await waitFor(tester, find.byIcon(Icons.menu));
     await waitUntil(
       tester,
-      () => find.text(applicationName).evaluate().length == 2,
+          () => find.text(applicationName).evaluate().length == 2,
       what: 'home (2x $applicationName)',
     );
   }
@@ -76,5 +77,37 @@ void main() {
     await freshUser(tester);
     await start(tester, '/login');
     await waitForHome(tester);
+  });
+
+  itest('registering the same email twice is rejected', (tester) async {
+    final email = await freshUser(tester);
+    await ApiCore().removeTokens();
+
+    await start(tester, '/register');
+    await waitFor(tester, find.text('Załóż konto'));
+    await fillAndSubmit(tester, ['Other', email, password]);
+    await waitFor(tester, find.byType(SnackBar));
+
+    expect(find.text('Zarejestrowano konto.'), findsNothing);
+    expect(find.text('Załóż konto'), findsWidgets);
+  });
+
+  itest('after logout protected pages redirect to login screen', (
+      tester,
+      ) async {
+    await freshUser(tester);
+    await start(tester, '/');
+    await waitForHome(tester);
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Wyloguj się'));
+    await waitFor(tester, find.text('Wylogowano pomyślnie.'));
+    await waitFor(tester, find.text('Zaloguj się'));
+
+    router.go('/media/contents');
+    await tester.pumpAndSettle();
+    expect(find.text('Zaloguj się'), findsWidgets);
+    expect(find.byType(MediaListScreen), findsNothing);
   });
 }

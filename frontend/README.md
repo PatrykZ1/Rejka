@@ -32,6 +32,10 @@ docker compose -p rejka-it -f docker-compose.integration.yml build
 docker compose -p rejka-it -f docker-compose.integration.yml run --rm flutter-tests 
 docker compose -p rejka-it -f docker-compose.integration.yml down -v
 ```
+Or in one line:
+```
+docker compose -p rejka-it -f docker-compose.integration.yml build && docker compose -p rejka-it -f docker-compose.integration.yml run --rm flutter-tests && docker compose -p rejka-it -f docker-compose.integration.yml down -v
+```
 
 ## Getting Started
 

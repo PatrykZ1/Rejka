@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:boundingbox/api/api_account.dart';
+import 'package:boundingbox/api/api_media.dart';
 import 'package:boundingbox/app/router.dart';
 import 'package:boundingbox/screens/media_detail_screen.dart';
 import 'package:boundingbox/screens/media_upload_screen.dart';
@@ -120,4 +122,94 @@ void main() {
     testRouter.go('/media/contents');
     await waitFor(tester, find.text('picked.jpg'));
   });
+
+  itest(
+    'edit is saved on the server and the form is filled again from it',
+    timeout: const Timeout(Duration(minutes: 2)),
+        (tester) async {
+      useBigScreen(tester);
+      await freshUser(tester);
+      await seedMedia(tester, ['edit.jpg']);
+
+      await startApp(tester, '/media/contents');
+      final id = await openMedia(tester, 'edit.jpg');
+      await waitForAnalysis(tester, id);
+
+      await tester.tap(find.text('Edytuj dane pliku'));
+      await waitFor(tester, field('Nazwa pliku'));
+      await tester.enterText(field('Nazwa pliku'), '  passat  ');
+      await tester.enterText(field('Komentarz'), '  mój passat robi we wsi szum  ');
+      await tester.enterText(field('Szerokość'), '21');
+      await tester.enterText(field('Długość'), '37');
+      await addPlate(tester, 'p1 werko');
+      await tester.tap(find.text('Oceń').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Zapisz zmiany'));
+      await waitFor(tester, find.text('passat.jpg'));
+
+      // what the backend really stored
+      final saved = (await fetchMedia(tester, id))!;
+      expect(saved.fileName, 'passat.jpg');
+      expect(saved.comment, 'mój passat robi we wsi szum');
+      expect(saved.latitude, closeTo(21, 1e-2));
+      expect(saved.longitude, closeTo(37, 1e-2));
+      expect(saved.registrations, containsAll(['P1WERKO']));
+      expect(saved.ratings.map((r) => r.rating).toList(), [1]);
+
+      // the form is filled from the server data
+      await tester.tap(find.text('Edytuj dane pliku'));
+      await waitFor(tester, field('Nazwa pliku'));
+      expect(find.text('passat.jpg'), findsWidgets);
+      expect(find.text('mój passat robi we wsi szum'), findsWidgets);
+      expect(find.text('P1WERKO'), findsWidgets);
+    },
+  );
+
+  itest(
+    'another user cannot see, open or delete my files',
+    timeout: const Timeout(Duration(minutes: 2)),
+        (tester) async {
+      useBigScreen(tester);
+      final owner = await freshUser(tester);
+      await seedMedia(tester, ['private.jpg']);
+      await startApp(tester, '/media/contents');
+      final id = await openMedia(tester, 'private.jpg');
+
+      // a different user logs in (tokens are replaced)
+      await freshUser(tester);
+
+      // the list of the other user is empty
+      await startApp(tester, '/media/contents');
+      await waitFor(tester, find.textContaining('Brak wgranych mediów'));
+      expect(find.text('private.jpg'), findsNothing);
+
+      // opening the file by its id shows an error instead of the file
+      await startApp(tester, '/media/contents/$id');
+      await waitUntil(
+        tester,
+            () =>
+        find.text('Nie znaleziono szukanego pliku.').evaluate().isNotEmpty ||
+            find.text('Błąd przy wczytywaniu danych.').evaluate().isNotEmpty,
+        what: 'error message instead of the foreign file',
+      );
+      expect(find.text('private.jpg'), findsNothing);
+      expect(find.text('Edytuj dane pliku'), findsNothing);
+
+      // deleting it through the API must not work
+      await tester.runAsync(() async {
+        try {
+          await ApiMedia().deleteMedia(id);
+        } catch (_) {}
+      });
+
+      // the owner still has the file
+      await real(
+        tester,
+            () => ApiAccount().login(email: owner, password: password),
+      );
+      expect((await fetchMedia(tester, id))?.fileName, 'private.jpg');
+    },
+  );
 }

@@ -5,11 +5,15 @@ import 'package:boundingbox/api/api_account.dart';
 import 'package:boundingbox/api/api_core.dart';
 import 'package:boundingbox/api/api_media.dart';
 import 'package:boundingbox/api/models/request/media_upload_request.dart';
+import 'package:boundingbox/api/models/response/media_item_response.dart';
+import 'package:boundingbox/app/router.dart';
 import 'package:boundingbox/constants.dart';
 import 'package:boundingbox/models/analysis_status.dart';
+import 'package:boundingbox/screens/media_detail_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 const password = 'pass123!test';
@@ -25,20 +29,20 @@ void _mockSecureStorage() {
   const channel = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(channel, (call) async {
-        final args = call.arguments as Map?;
-        switch (call.method) {
-          case 'write':
-            _secureStorage[args?['key']] = args?['value'];
-            return null;
-          case 'read':
-            return _secureStorage[args?['key']];
-          case 'delete':
-            _secureStorage.remove(args?['key']);
-            return null;
-          default:
-            return null;
-        }
-      });
+    final args = call.arguments as Map?;
+    switch (call.method) {
+      case 'write':
+        _secureStorage[args?['key']] = args?['value'];
+        return null;
+      case 'read':
+        return _secureStorage[args?['key']];
+      case 'delete':
+        _secureStorage.remove(args?['key']);
+        return null;
+      default:
+        return null;
+    }
+  });
 }
 
 void setUpIntegration() {
@@ -68,16 +72,16 @@ String _visibleTexts() => find
     .join(' | ');
 
 Future<void> waitUntil(
-  WidgetTester tester,
-  bool Function() ok, {
-  int seconds = 20,
-  String what = 'warunek',
-}) async {
+    WidgetTester tester,
+    bool Function() ok, {
+      int seconds = 20,
+      String what = 'warunek',
+    }) async {
   for (var i = 0; i < seconds * 10; i++) {
     await tester.pump(const Duration(milliseconds: 100));
     if (ok()) return;
     await tester.runAsync(
-      () => Future.delayed(const Duration(milliseconds: 100)),
+          () => Future.delayed(const Duration(milliseconds: 100)),
     );
   }
   throw TestFailure(
@@ -87,13 +91,13 @@ Future<void> waitUntil(
 
 Future<void> waitFor(WidgetTester tester, Finder finder) => waitUntil(
   tester,
-  () => finder.evaluate().isNotEmpty,
+      () => finder.evaluate().isNotEmpty,
   what: finder.describeMatch(Plurality.one),
 );
 
 Future<void> waitGone(WidgetTester tester, Finder finder) => waitUntil(
   tester,
-  () => finder.evaluate().isEmpty,
+      () => finder.evaluate().isEmpty,
   what: 'disappearance ${finder.describeMatch(Plurality.one)}',
 );
 
@@ -161,8 +165,8 @@ Future<void> waitForAnalysis(WidgetTester tester, int mediaId) async {
   });
 }
 
-void useBigScreen(WidgetTester tester) {
-  tester.view.physicalSize = const Size(800, 2000);
+void useBigScreen(WidgetTester tester, {double height = 2000}) {
+  tester.view.physicalSize = Size(800, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 }
@@ -176,10 +180,10 @@ void clearSnackBars(WidgetTester tester) {
 
 // Clean up timers
 void itest(
-  String name,
-  Future<void> Function(WidgetTester tester) body, {
-  Timeout? timeout,
-}) {
+    String name,
+    Future<void> Function(WidgetTester tester) body, {
+      Timeout? timeout,
+    }) {
   testWidgets(name, timeout: timeout, (tester) async {
     try {
       await body(tester);
@@ -187,10 +191,46 @@ void itest(
       await tester.pumpWidget(const SizedBox());
       for (var i = 0; i < 3; i++) {
         await tester.runAsync(
-          () => Future.delayed(const Duration(milliseconds: 300)),
+              () => Future.delayed(const Duration(milliseconds: 300)),
         );
         await tester.pump(const Duration(seconds: 20));
       }
+    }
+  });
+}
+
+// Starts the whole app (real router) on the given location.
+// The widget tree is rebuilt from scratch first, because `router` is global and
+// would otherwise keep screens (and the data they already loaded) from earlier steps.
+Future<void> startApp(WidgetTester tester, String location) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+  router.go(location);
+  await tester.pump();
+}
+
+// Media id taken from the route of the currently opened details screen
+int openedMediaId(WidgetTester tester) => int.parse(
+  GoRouterState.of(
+    tester.element(find.byType(MediaDetailScreen)),
+  ).pathParameters['mediaId']!,
+);
+
+// On the media list: opens the file with the given name and returns its id
+Future<int> openMedia(WidgetTester tester, String fileName) async {
+  await waitFor(tester, find.text(fileName));
+  await tester.tap(find.text(fileName));
+  await waitFor(tester, find.text('Edytuj dane pliku'));
+  return openedMediaId(tester);
+}
+
+// Reads the media straight from the backend (null if it does not exist or is not accessible)
+Future<MediaItemResponse?> fetchMedia(WidgetTester tester, int id) async {
+  return await tester.runAsync<MediaItemResponse?>(() async {
+    try {
+      return await ApiMedia().getMediaItem(id);
+    } catch (_) {
+      return null;
     }
   });
 }
