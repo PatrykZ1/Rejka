@@ -58,7 +58,9 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
           }
 
           if (!snapshot.hasData) {
-            return const Center(child: Text('Nie znaleziono danych statystyk.'));
+            return const Center(
+              child: Text('Nie znaleziono danych statystyk.'),
+            );
           }
 
           return _buildStatsContent(context, snapshot.data!);
@@ -157,7 +159,9 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
                     await Clipboard.setData(ClipboardData(text: stats.fileUrl));
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Skopiowano link do pliku CSV.')),
+                      const SnackBar(
+                        content: Text('Skopiowano link do pliku CSV.'),
+                      ),
                     );
                   },
                   icon: const Icon(Icons.content_copy),

@@ -382,12 +382,12 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
           _buildInfoTile(
             'Użytkownik',
             Row(
-                children: [
-                  Expanded(child: Text(user.username)),
-                  Text('ID: ${user.id}'),
-                ],
-              ),
-            )
+              children: [
+                Expanded(child: Text(user.username)),
+                Text('ID: ${user.id}'),
+              ],
+            ),
+          ),
       ],
     );
   }

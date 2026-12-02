@@ -4,7 +4,7 @@ import 'package:boundingbox/api/api_media.dart';
 import 'package:boundingbox/app/navigation_service.dart';
 import 'package:boundingbox/screens/admin_screen.dart';
 import 'package:boundingbox/screens/admin_stats_screen.dart';
-import 'package:boundingbox/screens/admin_users_tab.dart';
+import 'package:boundingbox/screens/admin_user_list_screen.dart';
 import 'package:boundingbox/screens/blank_screen.dart';
 import 'package:boundingbox/screens/login_screen.dart';
 import 'package:boundingbox/screens/media_detail_screen.dart';
@@ -49,7 +49,7 @@ final GoRouter router = GoRouter(
     ),
     GoRoute(
       path: '/admin/users',
-      builder: (context, state) => const AdminUsersScreen(),
+      builder: (context, state) => const AdminUserListScreen(),
     ),
     GoRoute(
       path: '/admin/media/contents',
@@ -73,7 +73,8 @@ final GoRouter router = GoRouter(
     ),
     GoRoute(
       path: '/media/contents',
-      builder: (context, state) => MediaListScreen(admin: false, drawer: AppDrawer()),
+      builder: (context, state) =>
+          MediaListScreen(admin: false, drawer: AppDrawer()),
     ),
     GoRoute(
       path: '/media/contents/:mediaId',

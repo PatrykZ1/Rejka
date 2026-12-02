@@ -18,10 +18,10 @@ class User {
     this.deletedAt,
   });
   User.fromResponse(UserResponse response)
-      : id = response.id,
-        username = response.username,
-        email = response.email,
-        state = response.state,
-        createdAt = response.createdAt,
-        deletedAt = response.deletedAt;
+    : id = response.id,
+      username = response.username,
+      email = response.email,
+      state = response.state,
+      createdAt = response.createdAt,
+      deletedAt = response.deletedAt;
 }

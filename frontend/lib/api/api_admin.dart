@@ -5,12 +5,14 @@ import 'package:boundingbox/api/api_media.dart';
 import 'package:boundingbox/api/models/request/media_upload_request.dart';
 import 'package:boundingbox/api/models/response/media_item_response.dart';
 import 'package:boundingbox/api/models/response/paginated_media_response.dart';
+import 'package:boundingbox/api/models/response/paginated_user_response.dart';
 import 'package:boundingbox/exceptions/api_response_exception.dart';
 import 'package:boundingbox/models/admin_data.dart';
 import 'package:boundingbox/models/media_filter.dart';
 import 'package:boundingbox/models/paginated_media_list.dart';
 import 'package:boundingbox/models/registration_rating.dart';
 import 'package:boundingbox/models/user.dart';
+import 'package:boundingbox/models/user_filter.dart';
 import 'package:dio/dio.dart';
 
 import 'models/response/user_response.dart';
@@ -23,16 +25,10 @@ class ApiAdmin implements IApiMedia {
 
   final ApiCore _api = ApiCore();
 
-  Future<AdminUserPage> getUsers({
+  Future<PaginatedUserResponse> getPagedUsers({
     required int page,
-    int pageSize = 20,
-    String sorting = 'USERNAME',
-    bool sortingDescending = false,
-    String? searchUsername,
-    String? email,
-    String? state,
-    DateTime? createdFrom,
-    DateTime? createdTo,
+    int pageSize = 10,
+    required UserFilter filter,
   }) async {
     try {
       final response = await _api.get(
@@ -40,20 +36,41 @@ class ApiAdmin implements IApiMedia {
         queryParameters: _withoutNullValues({
           'page': page,
           'pageSize': pageSize,
-          'sorting': sorting,
-          'sortingDescending': sortingDescending,
-          'searchUsername': searchUsername,
-          'email': email,
-          'state': state,
-          'createdFrom': createdFrom?.toUtc().toIso8601String(),
-          'createdTo': createdTo?.toUtc().toIso8601String(),
+          'sorting': filter.sorting,
+          'sortingDescending': filter.sortingDescending,
+          'searchUsername': filter.searchUsername,
+          'email': filter.email,
+          'state': filter.state,
+          'createdFrom': filter.createdFrom?.toUtc().toIso8601String(),
+          'createdTo': filter.createdTo?.toUtc().toIso8601String(),
         }),
       );
-      return AdminUserPage.fromJson(
-        Map<String, dynamic>.from(response.data as Map),
-      );
-    } on DioException catch (error) {
-      throw _toApiException(error);
+      return PaginatedUserResponse.fromJson(response.data);
+    } on DioException catch (e) {
+      switch (e.response?.statusCode) {
+        case 400:
+          {
+            throw ApiResponseException(
+              'Brakujące lub nieprawidłowe dane żądania.',
+            );
+          }
+        case 401:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 403:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 404:
+          {
+            throw ApiResponseException('Nie znaleziono strony.');
+          }
+        default:
+          {
+            throw ApiResponseException('Nieznany błąd.');
+          }
+      }
     }
   }
 

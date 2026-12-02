@@ -11,9 +11,7 @@ class UserTile extends StatelessWidget {
       leading: SizedBox(
         width: 64,
         height: 64,
-        child: Center(
-          child: Icon(Icons.person),
-        ),
+        child: Center(child: Icon(Icons.person)),
       ),
       title: Text('Użytkownik'),
       subtitle: Text('ID: ${user.id}'),

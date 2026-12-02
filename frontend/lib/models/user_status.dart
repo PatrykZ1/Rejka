@@ -8,7 +8,7 @@ enum UserStatus {
 
   static UserStatus fromString(String value) {
     return UserStatus.values.firstWhere(
-          (status) => status.name.toLowerCase() == value.toLowerCase(),
+      (status) => status.name.toLowerCase() == value.toLowerCase(),
       orElse: () => throw ArgumentError('Unknown UserStatus: $value'),
     );
   }
