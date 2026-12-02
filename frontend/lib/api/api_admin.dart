@@ -10,7 +10,10 @@ import 'package:boundingbox/models/admin_data.dart';
 import 'package:boundingbox/models/media_filter.dart';
 import 'package:boundingbox/models/paginated_media_list.dart';
 import 'package:boundingbox/models/registration_rating.dart';
+import 'package:boundingbox/models/user.dart';
 import 'package:dio/dio.dart';
+
+import 'models/response/user_response.dart';
 
 class ApiAdmin implements IApiMedia {
   static ApiAdmin? mockInstance;
@@ -54,10 +57,10 @@ class ApiAdmin implements IApiMedia {
     }
   }
 
-  Future<AdminUser> getUser(int userId) async {
+  Future<UserResponse> getUser(int userId) async {
     try {
       final response = await _api.get('/admin/users/$userId');
-      return AdminUser.fromJson(
+      return UserResponse.fromJson(
         Map<String, dynamic>.from(response.data as Map),
       );
     } on DioException catch (error) {

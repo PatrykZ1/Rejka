@@ -1,7 +1,9 @@
 import 'package:boundingbox/api/api_admin.dart';
 import 'package:boundingbox/constants.dart';
 import 'package:boundingbox/models/analysis_status.dart';
+import 'package:boundingbox/models/user.dart';
 import 'package:boundingbox/widgets/snackbars.dart';
+import 'package:boundingbox/widgets/user_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -27,6 +29,7 @@ class MediaDetailScreen extends StatefulWidget {
 class _MediaDetailScreenState extends State<MediaDetailScreen> {
   late Future<MediaItem?> _mediaFuture;
   late IApiMedia _api;
+  late User user;
 
   VideoPlayerController? _videoController;
   String? _videoError;
@@ -44,6 +47,12 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
     if (response == null) {
       return null;
     }
+
+    if (widget.admin) {
+      final userResponse = await ApiAdmin().getUser(response.userId);
+      user = User.fromResponse(userResponse);
+    }
+
     return MediaItem.fromResponse(response);
   }
 
@@ -370,7 +379,15 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
           Text(item.comment.isEmpty ? 'Brak komentarza.' : item.comment),
         ),
         if (widget.admin)
-          UserTile(id: item.userId)
+          _buildInfoTile(
+            'Użytkownik',
+            Row(
+                children: [
+                  Expanded(child: Text(user.username)),
+                  Text('ID: ${user.id}'),
+                ],
+              ),
+            )
       ],
     );
   }

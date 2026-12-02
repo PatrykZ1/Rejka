@@ -66,7 +66,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   Future<void> _openUser(AdminUser user) async {
     final changed = await showDialog<bool>(
       context: context,
-      builder: (context) => _AdminUserDetailsDialog(userId: user.id),
+      builder: (context) => Center()//_AdminUserDetailsDialog(userId: user.id),
     );
     if (changed == true && mounted) _reload(page: _page);
   }
@@ -274,159 +274,159 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   }
 }
 
-class _AdminUserDetailsDialog extends StatefulWidget {
-  const _AdminUserDetailsDialog({required this.userId});
-
-  final int userId;
-
-  @override
-  State<_AdminUserDetailsDialog> createState() =>
-      _AdminUserDetailsDialogState();
-}
-
-class _AdminUserDetailsDialogState extends State<_AdminUserDetailsDialog> {
-  final _api = ApiAdmin();
-  late final Future<AdminUser> _future = _api.getUser(widget.userId);
-  String? _newState;
-  bool _saving = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Szczegóły użytkownika'),
-      content: FutureBuilder<AdminUser>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const SizedBox(
-              height: 100,
-              child: Center(child: CircularProgressIndicator()),
-            );
-          }
-          if (snapshot.hasError) {
-            return Text(snapshot.error.toString());
-          }
-          if (!snapshot.hasData) {
-            return const Text('Nie znaleziono użytkownika.');
-          }
-          return _buildDetails(snapshot.data!);
-        },
-      ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.pop(context, false),
-          child: const Text('Zamknij'),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDetails(AdminUser user) {
-    final availableStates = switch (user.state.toUpperCase()) {
-      'ACTIVE' => const ['ADMIN', 'BLOCKED', 'DELETED'],
-      'ADMIN' => const ['ACTIVE', 'DELETED'],
-      'BLOCKED' => const ['ACTIVE', 'DELETED'],
-      _ => const <String>[],
-    };
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(user.username, style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 8),
-        SelectableText(user.email),
-        const SizedBox(height: 8),
-        Text('ID: ${user.id}'),
-        Text('Utworzono: ${formatAdminDate(user.createdAt)}'),
-        if (user.deletedAt != null)
-          Text('Usunięto: ${formatAdminDate(user.deletedAt)}'),
-        const SizedBox(height: 8),
-        AdminStateChip(state: user.state),
-        if (availableStates.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _newState,
-            decoration: const InputDecoration(labelText: 'Zmień stan konta'),
-            items: [
-              for (final state in availableStates)
-                DropdownMenuItem(value: state, child: Text(_stateLabel(state))),
-            ],
-            onChanged: _saving
-                ? null
-                : (value) => setState(() => _newState = value),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: _newState == null || _saving
-                  ? null
-                  : () => _saveState(user.id),
-              child: _saving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Zapisz zmianę'),
-            ),
-          ),
-        ] else
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Text('Stan usunięty jest nieodwracalny.'),
-          ),
-      ],
-    );
-  }
-
-  Future<void> _saveState(int userId) async {
-    final targetState = _newState;
-    if (targetState == null) return;
-    if (targetState == 'DELETED' || targetState == 'ADMIN') {
-      final isDeletion = targetState == 'DELETED';
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(
-            isDeletion ? 'Usunąć konto?' : 'Nadać uprawnienia admina?',
-          ),
-          content: Text(
-            isDeletion
-                ? 'Usunięcie jest nieodwracalne. Użytkownik utraci dostęp do konta.'
-                : 'Użytkownik otrzyma dostęp do funkcji administracyjnych.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Anuluj'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(isDeletion ? 'Usuń konto' : 'Nadaj uprawnienia'),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true || !mounted) {
-        return;
-      }
-    }
-
-    setState(() => _saving = true);
-    try {
-      await _api.updateUserState(userId, targetState);
-      if (mounted) Navigator.pop(context, true);
-    } catch (error) {
-      if (!mounted) return;
-      setState(() => _saving = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
-    }
-  }
-}
+// class _AdminUserDetailsDialog extends StatefulWidget {
+//   const _AdminUserDetailsDialog({required this.userId});
+//
+//   final int userId;
+//
+//   @override
+//   State<_AdminUserDetailsDialog> createState() =>
+//       _AdminUserDetailsDialogState();
+// }
+//
+// class _AdminUserDetailsDialogState extends State<_AdminUserDetailsDialog> {
+//   final _api = ApiAdmin();
+//   late final Future<AdminUser> _future = _api.getUser(widget.userId);
+//   String? _newState;
+//   bool _saving = false;
+//
+//   @override
+//   Widget build(BuildContext context) {
+//     return AlertDialog(
+//       title: const Text('Szczegóły użytkownika'),
+//       content: FutureBuilder<AdminUser>(
+//         future: _future,
+//         builder: (context, snapshot) {
+//           if (snapshot.connectionState == ConnectionState.waiting) {
+//             return const SizedBox(
+//               height: 100,
+//               child: Center(child: CircularProgressIndicator()),
+//             );
+//           }
+//           if (snapshot.hasError) {
+//             return Text(snapshot.error.toString());
+//           }
+//           if (!snapshot.hasData) {
+//             return const Text('Nie znaleziono użytkownika.');
+//           }
+//           return _buildDetails(snapshot.data!);
+//         },
+//       ),
+//       actions: [
+//         TextButton(
+//           onPressed: _saving ? null : () => Navigator.pop(context, false),
+//           child: const Text('Zamknij'),
+//         ),
+//       ],
+//     );
+//   }
+//
+//   Widget _buildDetails(AdminUser user) {
+//     final availableStates = switch (user.state.toUpperCase()) {
+//       'ACTIVE' => const ['ADMIN', 'BLOCKED', 'DELETED'],
+//       'ADMIN' => const ['ACTIVE', 'DELETED'],
+//       'BLOCKED' => const ['ACTIVE', 'DELETED'],
+//       _ => const <String>[],
+//     };
+//
+//     return Column(
+//       mainAxisSize: MainAxisSize.min,
+//       crossAxisAlignment: CrossAxisAlignment.start,
+//       children: [
+//         Text(user.username, style: Theme.of(context).textTheme.titleLarge),
+//         const SizedBox(height: 8),
+//         SelectableText(user.email),
+//         const SizedBox(height: 8),
+//         Text('ID: ${user.id}'),
+//         Text('Utworzono: ${formatAdminDate(user.createdAt)}'),
+//         if (user.deletedAt != null)
+//           Text('Usunięto: ${formatAdminDate(user.deletedAt)}'),
+//         const SizedBox(height: 8),
+//         AdminStateChip(state: user.state),
+//         if (availableStates.isNotEmpty) ...[
+//           const SizedBox(height: 12),
+//           DropdownButtonFormField<String>(
+//             initialValue: _newState,
+//             decoration: const InputDecoration(labelText: 'Zmień stan konta'),
+//             items: [
+//               for (final state in availableStates)
+//                 DropdownMenuItem(value: state, child: Text(_stateLabel(state))),
+//             ],
+//             onChanged: _saving
+//                 ? null
+//                 : (value) => setState(() => _newState = value),
+//           ),
+//           const SizedBox(height: 8),
+//           SizedBox(
+//             width: double.infinity,
+//             child: FilledButton(
+//               onPressed: _newState == null || _saving
+//                   ? null
+//                   : () => _saveState(user.id),
+//               child: _saving
+//                   ? const SizedBox(
+//                       width: 18,
+//                       height: 18,
+//                       child: CircularProgressIndicator(strokeWidth: 2),
+//                     )
+//                   : const Text('Zapisz zmianę'),
+//             ),
+//           ),
+//         ] else
+//           const Padding(
+//             padding: EdgeInsets.only(top: 8),
+//             child: Text('Stan usunięty jest nieodwracalny.'),
+//           ),
+//       ],
+//     );
+//   }
+//
+//   Future<void> _saveState(int userId) async {
+//     final targetState = _newState;
+//     if (targetState == null) return;
+//     if (targetState == 'DELETED' || targetState == 'ADMIN') {
+//       final isDeletion = targetState == 'DELETED';
+//       final confirmed = await showDialog<bool>(
+//         context: context,
+//         builder: (context) => AlertDialog(
+//           title: Text(
+//             isDeletion ? 'Usunąć konto?' : 'Nadać uprawnienia admina?',
+//           ),
+//           content: Text(
+//             isDeletion
+//                 ? 'Usunięcie jest nieodwracalne. Użytkownik utraci dostęp do konta.'
+//                 : 'Użytkownik otrzyma dostęp do funkcji administracyjnych.',
+//           ),
+//           actions: [
+//             TextButton(
+//               onPressed: () => Navigator.pop(context, false),
+//               child: const Text('Anuluj'),
+//             ),
+//             FilledButton(
+//               onPressed: () => Navigator.pop(context, true),
+//               child: Text(isDeletion ? 'Usuń konto' : 'Nadaj uprawnienia'),
+//             ),
+//           ],
+//         ),
+//       );
+//       if (confirmed != true || !mounted) {
+//         return;
+//       }
+//     }
+//
+//     setState(() => _saving = true);
+//     try {
+//       await _api.updateUserState(userId, targetState);
+//       if (mounted) Navigator.pop(context, true);
+//     } catch (error) {
+//       if (!mounted) return;
+//       setState(() => _saving = false);
+//       ScaffoldMessenger.of(
+//         context,
+//       ).showSnackBar(SnackBar(content: Text(error.toString())));
+//     }
+//   }
+// }
 
 String _stateLabel(String state) => switch (state) {
   'ACTIVE' => 'Aktywny',
