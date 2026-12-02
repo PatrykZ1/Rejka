@@ -6,7 +6,7 @@
 // import 'package:boundingbox/models/analysis_status.dart';
 // import 'package:boundingbox/models/media_filter.dart';
 // import 'package:boundingbox/screens/admin_media_tab.dart';
-// import 'package:boundingbox/screens/admin_stats_tab.dart';
+// import 'package:boundingbox/screens/admin_stats_screen.dart';
 // import 'package:boundingbox/screens/admin_users_tab.dart';
 // import 'package:flutter/material.dart';
 // import 'package:flutter_test/flutter_test.dart';

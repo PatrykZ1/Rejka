@@ -1,17 +1,19 @@
 import 'package:boundingbox/api/api_admin.dart';
+import 'package:boundingbox/constants.dart';
 import 'package:boundingbox/models/admin_data.dart';
 import 'package:boundingbox/widgets/admin_controls.dart';
+import 'package:boundingbox/widgets/drawer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-class AdminStatsTab extends StatefulWidget {
-  const AdminStatsTab({super.key});
+class AdminStatsScreen extends StatefulWidget {
+  const AdminStatsScreen({super.key});
 
   @override
-  State<AdminStatsTab> createState() => _AdminStatsTabState();
+  State<AdminStatsScreen> createState() => _AdminStatsScreenState();
 }
 
-class _AdminStatsTabState extends State<AdminStatsTab> {
+class _AdminStatsScreenState extends State<AdminStatsScreen> {
   late Future<AdminStatsExport> _future;
 
   @override
@@ -24,24 +26,28 @@ class _AdminStatsTabState extends State<AdminStatsTab> {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<AdminStatsExport>(
-      future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return AdminLoadError(error: snapshot.error!, onRetry: _reload);
-        }
-        if (!snapshot.hasData) {
-          return AdminLoadError(
-            error: StateError('Brak danych statystyk.'),
-            onRetry: _reload,
-          );
-        }
+    return Scaffold(
+      appBar: AppBar(title: const Text(applicationName)),
+      drawer: const AppDrawer(),
+      body: FutureBuilder<AdminStatsExport>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return AdminLoadError(error: snapshot.error!, onRetry: _reload);
+          }
+          if (!snapshot.hasData) {
+            return AdminLoadError(
+              error: StateError('Brak danych statystyk.'),
+              onRetry: _reload,
+            );
+          }
 
-        return _buildStats(snapshot.data!);
-      },
+          return _buildStats(snapshot.data!);
+        },
+      ),
     );
   }
 
