@@ -354,24 +354,9 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
         const string whereSql = """
             m.[UserId] = @UserId
             AND m.[Status] <> 'DELETED'
-            AND (@FileName IS NULL OR m.[FileName] LIKE N'%' + @FileName + N'%')
-            AND (@Comment IS NULL OR m.[Comment] LIKE N'%' + @Comment + N'%')
+            AND (@SearchTitle IS NULL OR m.[FileName] LIKE N'%' + @SearchTitle + N'%')
             AND (@RecordedFrom IS NULL OR m.[RecordedAt] >= @RecordedFrom)
             AND (@RecordedTo IS NULL OR m.[RecordedAt] <= @RecordedTo)
-            AND
-            (
-                (@SearchNumber IS NULL AND @Rating IS NULL)
-                OR EXISTS
-                (
-                    SELECT 1
-                    FROM [Rating] searchRating
-                    INNER JOIN [Registration] searchRegistration
-                        ON searchRegistration.[Id] = searchRating.[RegistrationId]
-                    WHERE searchRating.[MediaId] = m.[Id]
-                      AND (@SearchNumber IS NULL OR searchRegistration.[Number] LIKE N'%' + @SearchNumber + N'%')
-                      AND (@Rating IS NULL OR searchRating.[Rating] = @Rating)
-                )
-            )
             AND
             (
                 @Latitude IS NULL OR
@@ -384,18 +369,12 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
             """;
 
         var direction = query.SortingDescending ? "DESC" : "ASC";
-        const string registrationNumber = """
-            (SELECT MIN(reg.[Number])
-             FROM [Rating] sortRating
-             INNER JOIN [Registration] reg ON reg.[Id] = sortRating.[RegistrationId]
-             WHERE sortRating.[MediaId] = m.[Id])
-            """;
         var orderSql = query.Sorting switch
         {
-            "NUMBER" => $"CASE WHEN {registrationNumber} IS NULL THEN 1 ELSE 0 END, {registrationNumber} {direction}, m.[UploadedAt] DESC",
+            "TITLE" => $"m.[FileName] {direction}, m.[UploadedAt] DESC",
             "RECORDED_AT" => $"m.[RecordedAt] {direction}, m.[UploadedAt] DESC",
             "RATING" => $"(SELECT AVG(CAST(sortRating.[Rating] AS FLOAT)) FROM [Rating] sortRating WHERE sortRating.[MediaId] = m.[Id]) {direction}, m.[UploadedAt] DESC",
-            _ => "m.[UploadedAt] DESC"
+            _ => throw new InvalidOperationException($"Unknown media sorting '{query.Sorting}'.")
         };
 
         await using var countCommand = new SqlCommand($"""
@@ -434,15 +413,12 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
     private static void AddSearchParameters(SqlCommand command, int userId, MediaSearchQuery query)
     {
         command.Parameters.Add(new SqlParameter("@UserId", SqlDbType.Int) { Value = userId });
-        command.Parameters.Add(new SqlParameter("@SearchNumber", SqlDbType.NVarChar, 16) { Value = (object?)query.SearchNumber ?? DBNull.Value });
-        command.Parameters.Add(new SqlParameter("@FileName", SqlDbType.NVarChar, -1) { Value = (object?)query.FileName ?? DBNull.Value });
-        command.Parameters.Add(new SqlParameter("@Comment", SqlDbType.NVarChar, -1) { Value = (object?)query.Comment ?? DBNull.Value });
+        command.Parameters.Add(new SqlParameter("@SearchTitle", SqlDbType.NVarChar, 255) { Value = (object?)query.SearchTitle ?? DBNull.Value });
         command.Parameters.Add(new SqlParameter("@Latitude", SqlDbType.Float) { Value = (object?)query.Latitude ?? DBNull.Value });
         command.Parameters.Add(new SqlParameter("@Longitude", SqlDbType.Float) { Value = (object?)query.Longitude ?? DBNull.Value });
         command.Parameters.Add(new SqlParameter("@RadiusKm", SqlDbType.Float) { Value = query.RadiusKm });
         command.Parameters.Add(new SqlParameter("@RecordedFrom", SqlDbType.DateTime2) { Value = (object?)query.RecordedFrom?.UtcDateTime ?? DBNull.Value });
         command.Parameters.Add(new SqlParameter("@RecordedTo", SqlDbType.DateTime2) { Value = (object?)query.RecordedTo?.UtcDateTime ?? DBNull.Value });
-        command.Parameters.Add(new SqlParameter("@Rating", SqlDbType.Int) { Value = (object?)query.Rating ?? DBNull.Value });
     }
 
     public async Task<IReadOnlyDictionary<int, IReadOnlyList<string>>> GetRegistrationsByMediaIdsAsync(
