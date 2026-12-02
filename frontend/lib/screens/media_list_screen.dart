@@ -1,5 +1,6 @@
 import 'package:boundingbox/api/api_admin.dart';
 import 'package:boundingbox/constants.dart';
+import 'package:boundingbox/models/location_point.dart';
 import 'package:boundingbox/models/media_filter.dart';
 import 'package:boundingbox/models/media_item.dart';
 import 'package:boundingbox/models/paginated_media_list.dart';
@@ -26,7 +27,7 @@ class _MediaListScreenState extends State<MediaListScreen> {
   int totalCount = 1;
   int currentPage = 0;
   int totalPages = 1;
-  MediaFilter filter = MediaFilter();
+  MediaFilter _filter = MediaFilter();
   late IApiMedia _api;
 
   @override
@@ -40,7 +41,7 @@ class _MediaListScreenState extends State<MediaListScreen> {
     final response = await _api.getPagedMedia(
       page: currentPage + 1,
       pageSize: 10,
-      filter: filter,
+      filter: _filter,
     );
     if (response == null) {
       return null;
@@ -192,22 +193,6 @@ class _MediaListScreenState extends State<MediaListScreen> {
     );
   }
 
-  void _showFilterDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Filtry'),
-        content: const Text('filtry'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Gotowe'),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildMediaTile(BuildContext context, MediaItem item) {
     final formatter = DateFormat.yMMMMd('pl_PL').add_Hms();
     return ListTile(
@@ -231,6 +216,153 @@ class _MediaListScreenState extends State<MediaListScreen> {
       title: Text(item.fileName, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
         item.recordedAt != null ? formatter.format(item.recordedAt!) : '',
+      ),
+    );
+  }
+
+  void _showFilterDialog() {
+    String? searchTitle = _filter.searchTitle;
+    String? searchUsername = _filter.searchUsername;
+    MediaSortingType sorting = _filter.sorting;
+    bool sortingDescending = _filter.sortingDescending;
+    DateTime? recordedFrom = _filter.recordedFrom;
+    DateTime? recordedTo = _filter.recordedTo;
+    LocationPoint? locationPoint = _filter.locationPoint;
+    double radiusKm = _filter.radiusKm;
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          return AlertDialog(
+            title: const Text('Filtry mediów'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    decoration: const InputDecoration(labelText: 'Szukaj po tytule'),
+                    controller: TextEditingController(text: searchTitle)
+                      ..selection = TextSelection.collapsed(offset: searchTitle?.length ?? 0),
+                    onChanged: (val) => searchTitle = val.isEmpty ? null : val,
+                  ),
+                  if (widget.admin) ...[
+                    const SizedBox(height: 12),
+                    TextField(
+                      decoration: const InputDecoration(labelText: 'Nazwa użytkownika'),
+                      controller: TextEditingController(text: searchUsername)
+                        ..selection = TextSelection.collapsed(offset: searchUsername?.length ?? 0),
+                      onChanged: (val) => searchUsername = val.isEmpty ? null : val,
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<MediaSortingType>(
+                    initialValue: sorting,
+                    decoration: const InputDecoration(labelText: 'Sortuj według'),
+                    items: MediaSortingType.values.map((type) {
+                      return DropdownMenuItem(
+                        value: type,
+                        child: Text(type.toDisplayString()),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setDialogState(() => sorting = val);
+                      }
+                    },
+                  ),
+                  CheckboxListTile(
+                    title: const Text('Sortowanie malejąco'),
+                    value: sortingDescending,
+                    onChanged: (val) {
+                      setDialogState(() => sortingDescending = val ?? false);
+                    },
+                  ),
+                  const Divider(height: 24),
+                  const Text('Data nagrania:', style: TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.calendar_today),
+                    label: Text(
+                      recordedFrom == null
+                          ? 'Od: Dowolna'
+                          : 'Od: ${recordedFrom!.toLocal().toString().split(' ')[0]}',
+                    ),
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: recordedFrom ?? DateTime.now(),
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime.now(),
+                      );
+                      if (picked != null) {
+                        setDialogState(() => recordedFrom = picked);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.calendar_today),
+                    label: Text(
+                      recordedTo == null
+                          ? 'Do: Dowolna'
+                          : 'Do: ${recordedTo!.toLocal().toString().split(' ')[0]}',
+                    ),
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: recordedTo ?? DateTime.now(),
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime.now(),
+                      );
+                      if (picked != null) {
+                        setDialogState(() => recordedTo = picked);
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    _filter = const MediaFilter();
+                    currentPage = 0;
+                    _mediaListFuture = _fetchMediaList();
+                  });
+                  Navigator.of(context).pop();
+                },
+                child: const Text('Wyczyść', style: TextStyle(color: Colors.red)),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Anuluj'),
+              ),
+              ElevatedButton(
+                onPressed: () {
+                  setState(() {
+                    _filter = MediaFilter(
+                      sorting: sorting,
+                      sortingDescending: sortingDescending,
+                      searchTitle: searchTitle,
+                      searchUsername: searchUsername,
+                      locationPoint: locationPoint,
+                      radiusKm: radiusKm,
+                      recordedFrom: recordedFrom,
+                      recordedTo: recordedTo,
+                    );
+                    currentPage = 0;
+                    _mediaListFuture = _fetchMediaList();
+                  });
+                  Navigator.of(context).pop();
+                },
+                child: const Text('Zastosuj'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

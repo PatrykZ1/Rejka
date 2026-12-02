@@ -108,10 +108,19 @@ class ApiMedia implements IApiMedia {
     required MediaFilter filter,
   }) async {
     try {
-      final Map<String, dynamic> queryParameters = {
+      final Map<String, dynamic> queryParameters = _withoutNullValues({
         "page": page,
         "pageSize": pageSize,
-      };
+        "sorting": filter.sorting.toString(),
+        "sortingDescending": filter.sortingDescending,
+        "searchTitle": filter.searchTitle,
+        "latitude": filter.locationPoint?.latitude,
+        "longitude": filter.locationPoint?.longitude,
+        "radiusKm": filter.radiusKm,
+        "recordedFrom": filter.recordedFrom?.toUtc().toIso8601String(),
+        "recordedTo": filter.recordedTo?.toUtc().toIso8601String(),
+      });
+      print(queryParameters);
       final response = await _api.get(
         apiUrlMediaContent,
         queryParameters: queryParameters,
@@ -222,4 +231,10 @@ class ApiMedia implements IApiMedia {
       }
     }
   }
+
+  static Map<String, dynamic> _withoutNullValues(Map<String, dynamic> values) =>
+      {
+        for (final entry in values.entries)
+          if (entry.value != null) entry.key: entry.value,
+      };
 }

@@ -1,7 +1,7 @@
 import 'package:boundingbox/models/location_point.dart';
 
 class MediaFilter {
-  final String? sorting;
+  final MediaSortingType sorting;
   final bool sortingDescending;
   final String? searchTitle;
   final String? searchUsername;
@@ -11,7 +11,7 @@ class MediaFilter {
   final DateTime? recordedTo;
 
   const MediaFilter({
-    this.sorting,
+    this.sorting = MediaSortingType.title,
     this.sortingDescending = false,
     this.searchTitle,
     this.searchUsername,
@@ -20,4 +20,39 @@ class MediaFilter {
     this.recordedFrom,
     this.recordedTo,
   });
+}
+
+enum MediaSortingType {
+  title,
+  recordedAt,
+  rating;
+
+  static MediaSortingType fromString(String value) {
+    final Map<String, MediaSortingType> map = {
+      "TITLE": title,
+      "RECORDED_AT": recordedAt,
+      "RATING": rating,
+    };
+
+    return map[value] ?? MediaSortingType.title;
+  }
+
+  @override
+  String toString() {
+    final Map<MediaSortingType, String> map = {
+      title: "TITLE",
+      recordedAt: "RECORDED_AT",
+      rating: "RATING",
+    };
+    return map[this] ?? "TITLE";
+  }
+
+  toDisplayString() {
+    final Map<MediaSortingType, String> map = {
+      title: "Tytuł",
+      recordedAt: "Nagrano dnia",
+      rating: "Ocena",
+    };
+    return map[this] ?? "Tytuł";
+  }
 }
