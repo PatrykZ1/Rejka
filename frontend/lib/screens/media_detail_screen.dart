@@ -11,8 +11,13 @@ import 'package:boundingbox/models/media_item.dart';
 
 class MediaDetailScreen extends StatefulWidget {
   final int mediaId;
+  final IApiMedia api;
 
-  const MediaDetailScreen({super.key, required this.mediaId});
+  const MediaDetailScreen({
+    super.key,
+    required this.mediaId,
+    required this.api,
+  });
 
   @override
   State<MediaDetailScreen> createState() => _MediaDetailScreenState();
@@ -20,7 +25,7 @@ class MediaDetailScreen extends StatefulWidget {
 
 class _MediaDetailScreenState extends State<MediaDetailScreen> {
   late Future<MediaItem?> _mediaFuture;
-  final _api = ApiMedia();
+  late IApiMedia _api;
 
   VideoPlayerController? _videoController;
   String? _videoError;
@@ -29,11 +34,12 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
   @override
   void initState() {
     super.initState();
+    _api = widget.api;
     _mediaFuture = _fetchMedia();
   }
 
   Future<MediaItem?> _fetchMedia() async {
-    final response = await ApiMedia().getMediaItem(widget.mediaId);
+    final response = await _api.getMediaItem(widget.mediaId);
     if (response == null) {
       return null;
     }

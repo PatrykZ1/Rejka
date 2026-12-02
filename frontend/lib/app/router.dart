@@ -1,4 +1,5 @@
 import 'package:boundingbox/api/api_core.dart';
+import 'package:boundingbox/api/api_media.dart';
 import 'package:boundingbox/app/navigation_service.dart';
 import 'package:boundingbox/screens/admin_screen.dart';
 import 'package:boundingbox/screens/blank_screen.dart';
@@ -48,12 +49,13 @@ final GoRouter router = GoRouter(
     ),
     GoRoute(
       path: '/media/contents',
-      builder: (context, state) => const MediaListScreen(),
+      builder: (context, state) => MediaListScreen(api: ApiMedia()),
     ),
     GoRoute(
       path: '/media/contents/:mediaId',
       builder: (context, state) => MediaDetailScreen(
         mediaId: int.parse(state.pathParameters['mediaId']!),
+        api: ApiMedia(),
       ),
     ),
     GoRoute(
@@ -62,8 +64,10 @@ final GoRouter router = GoRouter(
     ),
     GoRoute(
       path: '/media/edit/:mediaId',
-      builder: (context, state) =>
-          MediaEditScreen(mediaId: int.parse(state.pathParameters['mediaId']!)),
+      builder: (context, state) => MediaEditScreen(
+        mediaId: int.parse(state.pathParameters['mediaId']!),
+        api: ApiMedia(),
+      ),
     ),
     GoRoute(
       path: '/registration/contents',

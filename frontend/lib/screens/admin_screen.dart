@@ -1,7 +1,9 @@
+import 'package:boundingbox/api/api_admin.dart';
 import 'package:boundingbox/constants.dart';
 import 'package:boundingbox/screens/admin_media_tab.dart';
 import 'package:boundingbox/screens/admin_stats_tab.dart';
 import 'package:boundingbox/screens/admin_users_tab.dart';
+import 'package:boundingbox/screens/media_list_screen.dart';
 import 'package:boundingbox/widgets/drawer.dart';
 import 'package:flutter/material.dart';
 
@@ -21,7 +23,7 @@ class _AdminScreenState extends State<AdminScreen> {
     () => switch (index) {
       0 => const AdminStatsTab(),
       1 => const AdminUsersTab(),
-      _ => const AdminMediaTab(),
+      _ => MediaListScreen(api: ApiAdmin()),
     },
   );
 
@@ -29,7 +31,7 @@ class _AdminScreenState extends State<AdminScreen> {
   Widget build(BuildContext context) {
     _tabFor(_selectedIndex);
     return Scaffold(
-      appBar: AppBar(title: const Text('$applicationName · Administracja')),
+      appBar: AppBar(title: const Text(applicationName)),
       drawer: const AppDrawer(),
       body: IndexedStack(
         index: _selectedIndex,

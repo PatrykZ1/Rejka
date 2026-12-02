@@ -89,18 +89,20 @@ GoRouter createMediaRouter({
       ),
       GoRoute(
         path: '/media/contents',
-        builder: (context, state) => const MediaListScreen(),
+        builder: (context, state) => MediaListScreen(api: ApiMedia()),
       ),
       GoRoute(
         path: '/media/contents/:mediaId',
         builder: (context, state) => MediaDetailScreen(
           mediaId: int.parse(state.pathParameters['mediaId']!),
+          api: ApiMedia(),
         ),
       ),
       GoRoute(
         path: '/media/edit/:mediaId',
         builder: (context, state) => MediaEditScreen(
           mediaId: int.parse(state.pathParameters['mediaId']!),
+          api: ApiMedia(),
         ),
       ),
       GoRoute(

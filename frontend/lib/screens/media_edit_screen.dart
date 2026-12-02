@@ -12,15 +12,16 @@ import 'package:video_player/video_player.dart';
 
 class MediaEditScreen extends StatefulWidget {
   final int mediaId;
+  final IApiMedia api;
 
-  const MediaEditScreen({super.key, required this.mediaId});
+  const MediaEditScreen({super.key, required this.mediaId, required this.api});
 
   @override
   State<MediaEditScreen> createState() => _MediaEditScreenState();
 }
 
 class _MediaEditScreenState extends State<MediaEditScreen> {
-  final _api = ApiMedia();
+  late IApiMedia _api;
   final _name = TextEditingController();
   final _comment = TextEditingController();
   final _lat = TextEditingController();
@@ -39,6 +40,7 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
   @override
   void initState() {
     super.initState();
+    _api = widget.api;
     _load();
   }
 

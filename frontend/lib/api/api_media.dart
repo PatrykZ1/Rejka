@@ -11,7 +11,28 @@ import 'package:dio/dio.dart';
 
 import 'api_core.dart';
 
-class ApiMedia {
+abstract interface class IApiMedia {
+  Future<void> mediaUpload(MediaUploadRequest request);
+  Future<MediaItemResponse?> getMediaItem(int id);
+  Future<PaginatedMediaResponse?> getPagedMedia({
+    required int page,
+    required int pageSize,
+    required MediaFilter filter,
+  });
+  Future<void> editMedia(
+    int mediaId, {
+    required String fileName,
+    double? latitude,
+    double? longitude,
+    DateTime? recordedAt,
+    String? comment,
+    required List<String> registrations,
+    required List<RegistrationRating> ratings,
+  });
+  Future<void> deleteMedia(int mediaId);
+}
+
+class ApiMedia implements IApiMedia {
   // Mock instance used for tests only
   static ApiMedia? mockInstance;
 
@@ -23,6 +44,7 @@ class ApiMedia {
 
   final ApiCore _api = ApiCore();
 
+  @override
   Future<void> mediaUpload(MediaUploadRequest request) async {
     try {
       final formData = await request.toFormData();
@@ -51,6 +73,7 @@ class ApiMedia {
     }
   }
 
+  @override
   Future<MediaItemResponse?> getMediaItem(int id) async {
     try {
       final response = await _api.get('$apiUrlMediaContent/$id');
@@ -78,6 +101,7 @@ class ApiMedia {
     }
   }
 
+  @override
   Future<PaginatedMediaResponse?> getPagedMedia({
     required int page,
     required int pageSize,
@@ -117,6 +141,7 @@ class ApiMedia {
     }
   }
 
+  @override
   Future<void> editMedia(
     int mediaId, {
     required String fileName,
@@ -172,6 +197,7 @@ class ApiMedia {
     }
   }
 
+  @override
   Future<void> deleteMedia(int mediaId) async {
     try {
       await _api.delete('$apiUrlMediaContent/$mediaId');

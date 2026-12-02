@@ -1,11 +1,18 @@
 import 'dart:convert';
 
 import 'package:boundingbox/api/api_core.dart';
+import 'package:boundingbox/api/api_media.dart';
+import 'package:boundingbox/api/models/request/media_upload_request.dart';
+import 'package:boundingbox/api/models/response/media_item_response.dart';
+import 'package:boundingbox/api/models/response/paginated_media_response.dart';
 import 'package:boundingbox/exceptions/api_response_exception.dart';
 import 'package:boundingbox/models/admin_data.dart';
+import 'package:boundingbox/models/media_filter.dart';
+import 'package:boundingbox/models/paginated_media_list.dart';
+import 'package:boundingbox/models/registration_rating.dart';
 import 'package:dio/dio.dart';
 
-class ApiAdmin {
+class ApiAdmin implements IApiMedia {
   static ApiAdmin? mockInstance;
 
   factory ApiAdmin() => mockInstance ?? ApiAdmin._internal();
@@ -64,63 +71,6 @@ class ApiAdmin {
         '/admin/users/$userId/state',
         data: {'newState': newState},
       );
-    } on DioException catch (error) {
-      throw _toApiException(error);
-    }
-  }
-
-  Future<AdminMediaPage> getMedia({
-    required int page,
-    int pageSize = 20,
-    String sorting = 'TITLE',
-    bool sortingDescending = false,
-    String? searchTitle,
-    String? searchUsername,
-    double? latitude,
-    double? longitude,
-    double radiusKm = 5,
-    DateTime? recordedFrom,
-    DateTime? recordedTo,
-  }) async {
-    try {
-      final response = await _api.get(
-        '/admin/media',
-        queryParameters: _withoutNullValues({
-          'page': page,
-          'pageSize': pageSize,
-          'sorting': sorting,
-          'sortingDescending': sortingDescending,
-          'searchTitle': searchTitle,
-          'searchUsername': searchUsername,
-          'latitude': latitude,
-          'longitude': longitude,
-          'radiusKm': radiusKm,
-          'recordedFrom': recordedFrom?.toUtc().toIso8601String(),
-          'recordedTo': recordedTo?.toUtc().toIso8601String(),
-        }),
-      );
-      return AdminMediaPage.fromJson(
-        Map<String, dynamic>.from(response.data as Map),
-      );
-    } on DioException catch (error) {
-      throw _toApiException(error);
-    }
-  }
-
-  Future<AdminMedia> getMediaById(int mediaId) async {
-    try {
-      final response = await _api.get('/admin/media/$mediaId');
-      return AdminMedia.fromJson(
-        Map<String, dynamic>.from(response.data as Map),
-      );
-    } on DioException catch (error) {
-      throw _toApiException(error);
-    }
-  }
-
-  Future<void> deleteMedia(int mediaId) async {
-    try {
-      await _api.delete('/admin/media/$mediaId');
     } on DioException catch (error) {
       throw _toApiException(error);
     }
@@ -198,5 +148,116 @@ class ApiAdmin {
       400 => 'Serwer odrzucił nieprawidłowe parametry.',
       _ => 'Nie udało się połączyć z usługą administratora.',
     });
+  }
+
+  @override
+  Future<MediaItemResponse?> getMediaItem(int id) async {
+    try {
+      final response = await _api.get('/admin/media/$id');
+      return MediaItemResponse.fromJson(response.data);
+    } on DioException catch (e) {
+      switch (e.response?.statusCode) {
+        case 401:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 403:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 404:
+          {
+            throw ApiResponseException('Nie znaleziono pliku.');
+          }
+        default:
+          {
+            throw ApiResponseException('Nieznany błąd.');
+          }
+      }
+    }
+  }
+
+  @override
+  Future<PaginatedMediaResponse?> getPagedMedia({
+    required int page,
+    required int pageSize,
+    required MediaFilter filter,
+  }) async {
+    try {
+      final response = await _api.get(
+        '/admin/media',
+        queryParameters: _withoutNullValues({
+          'page': page,
+          'pageSize': pageSize,
+          'sorting': filter.sorting,
+          'sortingDescending': filter.sortingDescending,
+          'searchTitle': filter.searchTitle,
+          'searchUsername': filter.searchUsername,
+          'latitude': filter.locationPoint?.latitude,
+          'longitude': filter.locationPoint?.longitude,
+          'radiusKm': filter.radiusKm,
+          'recordedFrom': filter.recordedFrom?.toUtc().toIso8601String(),
+          'recordedTo': filter.recordedTo?.toUtc().toIso8601String(),
+        }),
+      );
+      return PaginatedMediaResponse.fromJson(response.data);
+    } on DioException catch (e) {
+      switch (e.response?.statusCode) {
+        case 400:
+          {
+            throw ApiResponseException(
+              'Brakujące lub nieprawidłowe dane żądania.',
+            );
+          }
+        case 401:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 403:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 404:
+          {
+            throw ApiResponseException('Nie znaleziono strony.');
+          }
+        default:
+          {
+            throw ApiResponseException('Nieznany błąd.');
+          }
+      }
+    }
+  }
+
+  @override
+  Future<void> deleteMedia(int mediaId) async {
+    try {
+      await _api.delete('/admin/media/$mediaId');
+    } on DioException catch (error) {
+      throw _toApiException(error);
+    }
+  }
+
+  // --- Compatibility functions ---
+
+  // This override is for compatibility only -- should not be ever invoked
+  @override
+  Future<void> mediaUpload(MediaUploadRequest request) {
+    throw UnimplementedError();
+  }
+
+  // This override is for compatibility only -- should not be ever invoked
+  @override
+  Future<void> editMedia(
+    int mediaId, {
+    required String fileName,
+    double? latitude,
+    double? longitude,
+    DateTime? recordedAt,
+    String? comment,
+    required List<String> registrations,
+    required List<RegistrationRating> ratings,
+  }) async {
+    throw UnimplementedError();
   }
 }

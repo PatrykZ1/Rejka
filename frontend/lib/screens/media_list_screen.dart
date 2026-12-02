@@ -11,7 +11,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 class MediaListScreen extends StatefulWidget {
-  const MediaListScreen({super.key});
+  const MediaListScreen({super.key, required this.api});
+
+  final IApiMedia api;
 
   @override
   State<MediaListScreen> createState() => _MediaListScreenState();
@@ -24,15 +26,17 @@ class _MediaListScreenState extends State<MediaListScreen> {
   int currentPage = 0;
   int totalPages = 1;
   MediaFilter filter = MediaFilter();
+  late IApiMedia _api;
 
   @override
   void initState() {
     super.initState();
+    _api = widget.api;
     _mediaListFuture = _fetchMediaList();
   }
 
   Future<PaginatedMediaList?> _fetchMediaList() async {
-    final response = await ApiMedia().getPagedMedia(
+    final response = await _api.getPagedMedia(
       page: currentPage + 1,
       pageSize: 10,
       filter: filter,
