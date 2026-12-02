@@ -16,7 +16,7 @@ class AdminUserListScreen extends StatefulWidget {
 
 class _AdminUserListScreenState extends State<AdminUserListScreen> {
   final _api = ApiAdmin();
-  late Future<PaginatedUserList> _future;
+  late Future<PaginatedUserList?> _future;
 
   int currentPage = 0;
 
@@ -31,11 +31,14 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
     super.dispose();
   }
 
-  Future<PaginatedUserList> _fetchUsers() async {
+  Future<PaginatedUserList?> _fetchUsers() async {
     final response = await _api.getPagedUsers(
-      page: currentPage,
+      page: currentPage + 1,
       filter: UserFilter(),
     );
+    if (response == null) {
+      return null;
+    }
     final userList = PaginatedUserList.fromResponse(response);
     return userList;
   }
@@ -51,7 +54,7 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(applicationName)),
-      body: FutureBuilder<PaginatedUserList>(
+      body: FutureBuilder<PaginatedUserList?>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -95,6 +98,7 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
   }
 
   Widget _buildUserList(BuildContext context, PaginatedUserList list) {
+    final theme = Theme.of(context);
     final userCount = list.users.length + 2;
 
     return RefreshIndicator(
@@ -109,17 +113,23 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
           if (index == 0) {
             return Padding(
               padding: const EdgeInsets.all(12),
-              child: Row(
+              child: Column(
                 children: [
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: OutlinedButton.icon(
-                        onPressed: _showFilterDialog,
-                        icon: const Icon(Icons.filter_list),
-                        label: const Text('Filtry'),
+                  Text('Użytkownicy', style: theme.textTheme.titleLarge),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton.icon(
+                            onPressed: _showFilterDialog,
+                            icon: const Icon(Icons.filter_list),
+                            label: const Text('Filtry'),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),
@@ -187,7 +197,15 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
         // );
       },
       title: Text(user.username, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(user.id.toString()),
+      subtitle: Row(
+        children: [
+          Expanded(
+            child: Text(user.email, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          const SizedBox(width: 16),
+          ConstrainedBox(constraints: BoxConstraints(maxWidth: 100), child: Text('ID: ${user.id}'))
+        ],
+      ),
     );
   }
 

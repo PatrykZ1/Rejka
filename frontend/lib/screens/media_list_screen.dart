@@ -105,6 +105,7 @@ class _MediaListScreenState extends State<MediaListScreen> {
   }
 
   Widget _buildMediaList(BuildContext context, PaginatedMediaList list) {
+    final theme = Theme.of(context);
     final itemCount = list.items.length + 2;
 
     return RefreshIndicator(
@@ -119,35 +120,41 @@ class _MediaListScreenState extends State<MediaListScreen> {
           if (index == 0) {
             return Padding(
               padding: const EdgeInsets.all(12),
-              child: Row(
+              child: Column(
                 children: [
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: OutlinedButton.icon(
-                        onPressed: _showFilterDialog,
-                        icon: const Icon(Icons.filter_list),
-                        label: const Text('Filtry'),
-                      ),
-                    ),
-                  ),
-                  if (!widget.admin)
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: OutlinedButton.icon(
-                          onPressed: () => context
-                              .push('/media/upload')
-                              .then(
-                                (_) => setState(() {
-                                  _mediaListFuture = _fetchMediaList();
-                                }),
-                              ),
-                          icon: const Icon(Icons.add),
-                          label: const Text('Dodaj plik'),
+                  Text('Media', style: theme.textTheme.titleLarge),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton.icon(
+                            onPressed: _showFilterDialog,
+                            icon: const Icon(Icons.filter_list),
+                            label: const Text('Filtry'),
+                          ),
                         ),
                       ),
-                    ),
+                      if (!widget.admin)
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: OutlinedButton.icon(
+                              onPressed: () => context
+                                  .push('/media/upload')
+                                  .then(
+                                    (_) => setState(() {
+                                      _mediaListFuture = _fetchMediaList();
+                                    }),
+                                  ),
+                              icon: const Icon(Icons.add),
+                              label: const Text('Dodaj plik'),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             );

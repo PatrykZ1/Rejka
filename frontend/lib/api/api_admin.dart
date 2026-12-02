@@ -25,9 +25,114 @@ class ApiAdmin implements IApiMedia {
 
   final ApiCore _api = ApiCore();
 
-  Future<PaginatedUserResponse> getPagedUsers({
+  @override
+  Future<MediaItemResponse?> getMediaItem(int id) async {
+    try {
+      final response = await _api.get('/admin/media/$id');
+      return MediaItemResponse.fromJson(response.data);
+    } on DioException catch (e) {
+      switch (e.response?.statusCode) {
+        case 401:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 403:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 404:
+          {
+            throw ApiResponseException('Nie znaleziono pliku.');
+          }
+        default:
+          {
+            throw ApiResponseException('Nieznany błąd.');
+          }
+      }
+    }
+  }
+
+  @override
+  Future<PaginatedMediaResponse?> getPagedMedia({
     required int page,
-    int pageSize = 10,
+    required int pageSize,
+    required MediaFilter filter,
+  }) async {
+    try {
+      final response = await _api.get(
+        '/admin/media',
+        queryParameters: _withoutNullValues({
+          'page': page,
+          'pageSize': pageSize,
+          'sorting': filter.sorting,
+          'sortingDescending': filter.sortingDescending,
+          'searchTitle': filter.searchTitle,
+          'searchUsername': filter.searchUsername,
+          'latitude': filter.locationPoint?.latitude,
+          'longitude': filter.locationPoint?.longitude,
+          'radiusKm': filter.radiusKm,
+          'recordedFrom': filter.recordedFrom?.toUtc().toIso8601String(),
+          'recordedTo': filter.recordedTo?.toUtc().toIso8601String(),
+        }),
+      );
+      return PaginatedMediaResponse.fromJson(response.data);
+    } on DioException catch (e) {
+      switch (e.response?.statusCode) {
+        case 400:
+          {
+            throw ApiResponseException(
+              'Brakujące lub nieprawidłowe dane żądania.',
+            );
+          }
+        case 401:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 403:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 404:
+          {
+            throw ApiResponseException('Nie znaleziono strony.');
+          }
+        default:
+          {
+            throw ApiResponseException('Nieznany błąd.');
+          }
+      }
+    }
+  }
+
+  @override
+  Future<void> deleteMedia(int mediaId) async {
+    try {
+      await _api.delete('/admin/media/$mediaId');
+    } on DioException catch (e) {
+      switch (e.response?.statusCode) {
+        case 401:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 403:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 404:
+          {
+            throw ApiResponseException('Nie znaleziono pliku.');
+          }
+        default:
+          {
+            throw ApiResponseException('Nieznany błąd.');
+          }
+      }
+    }
+  }
+
+  Future<PaginatedUserResponse?> getPagedUsers({
+    required int page,
+    int pageSize = 20,
     required UserFilter filter,
   }) async {
     try {
@@ -36,7 +141,7 @@ class ApiAdmin implements IApiMedia {
         queryParameters: _withoutNullValues({
           'page': page,
           'pageSize': pageSize,
-          'sorting': filter.sorting,
+          'sorting': filter.sorting.toString(),
           'sortingDescending': filter.sortingDescending,
           'searchUsername': filter.searchUsername,
           'email': filter.email,
@@ -50,6 +155,9 @@ class ApiAdmin implements IApiMedia {
       switch (e.response?.statusCode) {
         case 400:
           {
+            print(
+              'response: ${e.response?.data}\nmessage: ${e.message}\nerror: ${e.error}',
+            );
             throw ApiResponseException(
               'Brakujące lub nieprawidłowe dane żądania.',
             );
@@ -168,94 +276,6 @@ class ApiAdmin implements IApiMedia {
       400 => 'Serwer odrzucił nieprawidłowe parametry.',
       _ => 'Nie udało się połączyć z usługą administratora.',
     });
-  }
-
-  @override
-  Future<MediaItemResponse?> getMediaItem(int id) async {
-    try {
-      final response = await _api.get('/admin/media/$id');
-      return MediaItemResponse.fromJson(response.data);
-    } on DioException catch (e) {
-      switch (e.response?.statusCode) {
-        case 401:
-          {
-            throw ApiResponseException('Brak uprawnień.');
-          }
-        case 403:
-          {
-            throw ApiResponseException('Brak uprawnień.');
-          }
-        case 404:
-          {
-            throw ApiResponseException('Nie znaleziono pliku.');
-          }
-        default:
-          {
-            throw ApiResponseException('Nieznany błąd.');
-          }
-      }
-    }
-  }
-
-  @override
-  Future<PaginatedMediaResponse?> getPagedMedia({
-    required int page,
-    required int pageSize,
-    required MediaFilter filter,
-  }) async {
-    try {
-      final response = await _api.get(
-        '/admin/media',
-        queryParameters: _withoutNullValues({
-          'page': page,
-          'pageSize': pageSize,
-          'sorting': filter.sorting,
-          'sortingDescending': filter.sortingDescending,
-          'searchTitle': filter.searchTitle,
-          'searchUsername': filter.searchUsername,
-          'latitude': filter.locationPoint?.latitude,
-          'longitude': filter.locationPoint?.longitude,
-          'radiusKm': filter.radiusKm,
-          'recordedFrom': filter.recordedFrom?.toUtc().toIso8601String(),
-          'recordedTo': filter.recordedTo?.toUtc().toIso8601String(),
-        }),
-      );
-      return PaginatedMediaResponse.fromJson(response.data);
-    } on DioException catch (e) {
-      switch (e.response?.statusCode) {
-        case 400:
-          {
-            throw ApiResponseException(
-              'Brakujące lub nieprawidłowe dane żądania.',
-            );
-          }
-        case 401:
-          {
-            throw ApiResponseException('Brak uprawnień.');
-          }
-        case 403:
-          {
-            throw ApiResponseException('Brak uprawnień.');
-          }
-        case 404:
-          {
-            throw ApiResponseException('Nie znaleziono strony.');
-          }
-        default:
-          {
-            throw ApiResponseException('Nieznany błąd.');
-          }
-      }
-    }
-  }
-
-  @override
-  Future<void> deleteMedia(int mediaId) async {
-    try {
-      await _api.delete('/admin/media/$mediaId');
-    } on DioException catch (error) {
-      throw _toApiException(error);
-    }
   }
 
   // --- Compatibility functions ---
