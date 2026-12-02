@@ -6,14 +6,14 @@ part 'paginated_media_response.g.dart';
 @JsonSerializable()
 class PaginatedMediaResponse {
   final List<MediaItemResponse> items;
-  final int page;
-  final int total;
+  final int totalCount;
+  final int currentPage;
   final int totalPages;
 
   PaginatedMediaResponse({
     required this.items,
-    required this.page,
-    required this.total,
+    required this.totalCount,
+    required this.currentPage,
     required this.totalPages,
   });
 

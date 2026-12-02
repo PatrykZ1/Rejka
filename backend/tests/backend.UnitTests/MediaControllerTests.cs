@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json;
 using backend.API.Controllers;
 using backend.API.Models;
 using backend.Application.Features.Media;
@@ -53,8 +54,16 @@ public sealed class MediaControllerTests
         Assert.Equal(recordedFrom, repository.Query.RecordedFrom);
         Assert.Equal(recordedTo, repository.Query.RecordedTo);
         Assert.Equal(6, repository.Query.Rating);
-        Assert.Equal(31, response.Total);
+        Assert.Equal(31, response.TotalCount);
+        Assert.Equal(2, response.CurrentPage);
         Assert.Equal(4, response.TotalPages);
+
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(
+            response,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        Assert.Equal(
+            ["items", "totalCount", "currentPage", "totalPages"],
+            json.RootElement.EnumerateObject().Select(property => property.Name));
     }
 
     [Fact]

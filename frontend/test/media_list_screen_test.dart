@@ -32,7 +32,7 @@ void main() {
         1: mediaPage([mediaResponse()], totalPages: 2),
         2: mediaPage(
           [mediaResponse(id: 43, fileName: 'second.jpg')],
-          page: 2,
+          currentPage: 2,
           totalPages: 2,
         ),
       });
@@ -67,7 +67,7 @@ void main() {
         for (var p = 1; p <= 3; p++)
           p: mediaPage(
             [mediaResponse(id: p, fileName: 'p$p.jpg')],
-            page: p,
+            currentPage: p,
             totalPages: 3,
           ),
       });
@@ -129,7 +129,7 @@ void main() {
         return Future.value(
           mediaPage(
             [mediaResponse(id: page, fileName: 'p$page.jpg')],
-            page: page,
+            currentPage: page,
             totalPages: 2,
           ),
         );
@@ -155,7 +155,7 @@ void main() {
       1: mediaPage([mediaResponse(fileName: 'first-page.jpg')], totalPages: 2),
       2: mediaPage(
         [mediaResponse(id: 43, fileName: 'second-page.jpg')],
-        page: 2,
+        currentPage: 2,
         totalPages: 2,
       ),
     });

@@ -160,7 +160,7 @@ public sealed class MediaController : ControllerBase
             .ToArray();
 
         var totalPages = (int)Math.Ceiling(result.TotalCount / (double)pageSize);
-        return Ok(new PagedMediaResponse(items, page, pageSize, result.TotalCount, totalPages));
+        return Ok(new PagedMediaResponse(items, result.TotalCount, page, totalPages));
     }
 
     [Authorize]
