@@ -43,6 +43,7 @@ public sealed class UpdateMediaRequest
     public DateTimeOffset? RecordedAt { get; set; }
     public string? Comment { get; set; }
     public IReadOnlyList<RegistrationRatingRequest>? Ratings { get; set; }
+    public IReadOnlyList<string>? RemovedRegistrations { get; set; }
 }
 
 public sealed record RegistrationRatingRequest(
@@ -51,7 +52,6 @@ public sealed record RegistrationRatingRequest(
 
 public sealed record PagedMediaResponse(
     IReadOnlyList<MediaItemResponse> Items,
-    int Page,
-    int PageSize,
-    int Total,
+    int TotalCount,
+    int CurrentPage,
     int TotalPages);

@@ -814,6 +814,7 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
         decimal? latitude,
         decimal? longitude,
         IReadOnlyCollection<MediaRatingUpdate>? ratings = null,
+        IReadOnlyCollection<string>? removedRegistrations = null,
         CancellationToken cancellationToken = default)
     {
         await using var connection = new SqlConnection(_options.ConnectionString);
@@ -855,6 +856,16 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
             command.Parameters.Add(new SqlParameter("@UserId", SqlDbType.Int) { Value = userId });
 
             var affected = await command.ExecuteNonQueryAsync(cancellationToken);
+            if (affected > 0 && removedRegistrations is { Count: > 0 })
+            {
+                await RemoveRegistrationsInTransactionAsync(
+                    connection,
+                    transaction,
+                    mediaId,
+                    removedRegistrations,
+                    cancellationToken);
+            }
+
             if (affected > 0 && ratings is { Count: > 0 })
             {
                 await SaveRatingsInTransactionAsync(
@@ -872,6 +883,30 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
         {
             await transaction.RollbackAsync(cancellationToken);
             throw;
+        }
+    }
+
+    private static async Task RemoveRegistrationsInTransactionAsync(
+        SqlConnection connection,
+        SqlTransaction transaction,
+        int mediaId,
+        IReadOnlyCollection<string> registrations,
+        CancellationToken cancellationToken)
+    {
+        const string sql = """
+            DELETE FROM [Rating]
+            WHERE [MediaId] = @MediaId
+              AND [RegistrationId] = (
+                  SELECT [Id] FROM [Registration] WHERE [Number] = @Number
+              );
+            """;
+
+        foreach (var registration in registrations)
+        {
+            await using var command = new SqlCommand(sql, connection, transaction);
+            command.Parameters.Add(new SqlParameter("@MediaId", SqlDbType.Int) { Value = mediaId });
+            command.Parameters.Add(new SqlParameter("@Number", SqlDbType.NVarChar, 16) { Value = registration });
+            await command.ExecuteNonQueryAsync(cancellationToken);
         }
     }
 

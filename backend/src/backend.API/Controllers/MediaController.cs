@@ -160,7 +160,7 @@ public sealed class MediaController : ControllerBase
             .ToArray();
 
         var totalPages = (int)Math.Ceiling(result.TotalCount / (double)pageSize);
-        return Ok(new PagedMediaResponse(items, page, pageSize, result.TotalCount, totalPages));
+        return Ok(new PagedMediaResponse(items, result.TotalCount, page, totalPages));
     }
 
     [Authorize]
@@ -255,9 +255,11 @@ public sealed class MediaController : ControllerBase
         if (request.Latitude.HasValue != request.Longitude.HasValue
             || request.Latitude is < -90m or > 90m
             || request.Longitude is < -180m or > 180m
-            || !HasValidRatings(request.Ratings))
+            || !HasValidRatings(request.Ratings)
+            || !HasValidRemovedRegistrations(request.RemovedRegistrations)
+            || HasConflictingRegistrationUpdates(request.Ratings, request.RemovedRegistrations))
         {
-            return BadRequest(new { message = "Nieprawidłowe współrzędne lokalizacji lub ratingi tablic rejestracyjnych." });
+            return BadRequest(new { message = "Nieprawidłowe metadane lub sprzeczne zmiany tablic rejestracyjnych." });
         }
 
         var existing = await _mediaRepository.GetByIdAsync(mediaId, cancellationToken);
@@ -283,6 +285,9 @@ public sealed class MediaController : ControllerBase
                 .Select(rating => new MediaRatingUpdate(
                     rating.Registration.Trim().ToUpperInvariant(),
                     rating.Rating))
+                .ToArray(),
+            request.RemovedRegistrations?
+                .Select(registration => registration.Trim().ToUpperInvariant())
                 .ToArray(),
             cancellationToken);
 
@@ -367,21 +372,67 @@ public sealed class MediaController : ControllerBase
         var registrations = new HashSet<string>(StringComparer.Ordinal);
         foreach (var rating in ratings)
         {
-            if (rating is null || string.IsNullOrWhiteSpace(rating.Registration))
+            if (rating is null || !IsValidRegistration(rating.Registration))
             {
                 return false;
             }
 
             var registration = rating.Registration.Trim().ToUpperInvariant();
-            if (registration.Length is < 4 or > 16
-                || registration.Any(character => !char.IsAsciiLetterOrDigit(character))
-                || !registrations.Add(registration))
+            if (!registrations.Add(registration))
             {
                 return false;
             }
         }
 
         return true;
+    }
+
+    private static bool HasValidRemovedRegistrations(IReadOnlyList<string>? registrations)
+    {
+        if (registrations is null)
+        {
+            return true;
+        }
+
+        var uniqueRegistrations = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var registration in registrations)
+        {
+            if (!IsValidRegistration(registration)
+                || !uniqueRegistrations.Add(registration.Trim().ToUpperInvariant()))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool HasConflictingRegistrationUpdates(
+        IReadOnlyList<RegistrationRatingRequest>? ratings,
+        IReadOnlyList<string>? removedRegistrations)
+    {
+        if (ratings is null || removedRegistrations is null)
+        {
+            return false;
+        }
+
+        var ratingRegistrations = ratings
+            .Select(rating => rating.Registration.Trim().ToUpperInvariant())
+            .ToHashSet(StringComparer.Ordinal);
+        return removedRegistrations.Any(registration =>
+            ratingRegistrations.Contains(registration.Trim().ToUpperInvariant()));
+    }
+
+    private static bool IsValidRegistration(string? registration)
+    {
+        if (string.IsNullOrWhiteSpace(registration))
+        {
+            return false;
+        }
+
+        var normalizedRegistration = registration.Trim();
+        return normalizedRegistration.Length is >= 4 and <= 16
+            && normalizedRegistration.All(char.IsAsciiLetterOrDigit);
     }
 
     private static MediaItemResponse MapToResponse(

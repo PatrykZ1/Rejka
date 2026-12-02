@@ -530,6 +530,7 @@ public sealed class UploadMediaTests
             decimal? latitude,
             decimal? longitude,
             IReadOnlyCollection<MediaRatingUpdate>? ratings = null,
+            IReadOnlyCollection<string>? removedRegistrations = null,
             CancellationToken cancellationToken = default)
         {
             var media = AddedMedia.Find(m => m.Id == mediaId && m.UserId == userId);

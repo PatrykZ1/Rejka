@@ -24,6 +24,19 @@ for master version of application (working with azure db) run:
 flutter build apk --release -t lib/main_release.dart
 ```
 
+### Integration tests
+
+To run frontend and backend integration tests change directory to root project's directory and run these commands:
+```
+docker compose -p rejka-it -f docker-compose.integration.yml build
+docker compose -p rejka-it -f docker-compose.integration.yml run --rm flutter-tests 
+docker compose -p rejka-it -f docker-compose.integration.yml down -v
+```
+Or in one line:
+```
+docker compose -p rejka-it -f docker-compose.integration.yml build && docker compose -p rejka-it -f docker-compose.integration.yml run --rm flutter-tests && docker compose -p rejka-it -f docker-compose.integration.yml down -v
+```
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.
