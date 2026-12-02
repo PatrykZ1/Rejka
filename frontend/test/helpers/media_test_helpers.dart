@@ -50,13 +50,13 @@ MediaItemResponse mediaResponse({
 
 PaginatedMediaResponse mediaPage(
   List<MediaItemResponse> items, {
-  int page = 1,
+  int currentPage = 1,
   int totalPages = 1,
 }) {
   return PaginatedMediaResponse(
     items: items,
-    page: page,
-    total: items.length,
+    totalCount: items.length,
+    currentPage: currentPage,
     totalPages: totalPages,
   );
 }

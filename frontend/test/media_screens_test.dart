@@ -32,7 +32,7 @@ void main() {
       1: mediaPage([mediaResponse(fileName: 'first-page.jpg')], totalPages: 2),
       2: mediaPage(
         [mediaResponse(id: 43, fileName: 'second-page.jpg')],
-        page: 2,
+        currentPage: 2,
         totalPages: 2,
       ),
     });
