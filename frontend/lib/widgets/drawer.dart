@@ -23,7 +23,7 @@ class _AppDrawerState extends State<AppDrawer> {
           padding: EdgeInsets.zero,
           children: [
             const DrawerHeader(
-              decoration: BoxDecoration(color: Color(0xFF151B24)),
+              decoration: BoxDecoration(color: Colors.blue),
               child: Align(
                 alignment: Alignment.bottomLeft,
                 child: Text(
@@ -38,7 +38,7 @@ class _AppDrawerState extends State<AppDrawer> {
             ),
 
             ListTile(
-              leading: const Icon(Icons.home_outlined),
+              leading: const Icon(Icons.home),
               title: const Text('Strona główna'),
               onTap: () {
                 Navigator.pop(context);
@@ -47,7 +47,7 @@ class _AppDrawerState extends State<AppDrawer> {
             ),
 
             ListTile(
-              leading: const Icon(Icons.camera_alt_outlined),
+              leading: const Icon(Icons.camera_alt),
               title: const Text('Odczyt na żywo'),
               onTap: () {
                 Navigator.pop(context);
@@ -56,7 +56,7 @@ class _AppDrawerState extends State<AppDrawer> {
             ),
 
             ListTile(
-              leading: const Icon(Icons.video_library_outlined),
+              leading: const Icon(Icons.video_library),
               title: const Text('Twoje media'),
               onTap: () {
                 Navigator.pop(context);
@@ -65,7 +65,7 @@ class _AppDrawerState extends State<AppDrawer> {
             ),
 
             ListTile(
-              leading: const Icon(Icons.directions_car_outlined),
+              leading: const Icon(Icons.directions_car),
               title: const Text('Rejestracje'),
               onTap: () {
                 Navigator.pop(context);
@@ -75,7 +75,7 @@ class _AppDrawerState extends State<AppDrawer> {
 
             if (snapshot.data == true)
               ListTile(
-                leading: const Icon(Icons.admin_panel_settings_outlined),
+                leading: const Icon(Icons.admin_panel_settings),
                 title: const Text('Panel administratora'),
                 onTap: () {
                   Navigator.pop(context);
