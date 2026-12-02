@@ -6,6 +6,7 @@ import 'package:boundingbox/models/user.dart';
 import 'package:boundingbox/models/user_filter.dart';
 import 'package:boundingbox/widgets/admin_controls.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class AdminUserListScreen extends StatefulWidget {
   const AdminUserListScreen({super.key});
@@ -188,22 +189,29 @@ class _AdminUserListScreenState extends State<AdminUserListScreen> {
     return ListTile(
       leading: SizedBox(width: 64, height: 64, child: Icon(Icons.person)),
       onTap: () {
-        // context
-        //     .push('${widget.admin ? '/admin' : ''}/media/contents/${item.id}')
-        //     .then(
-        //       (_) => setState(() {
-        //     _mediaListFuture = _fetchMediaList();
-        //   }),
-        // );
+        context
+            .push('/admin/users/${user.id}')
+            .then(
+              (_) => setState(() {
+                _future = _fetchUsers();
+              }),
+            );
       },
       title: Text(user.username, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Row(
         children: [
           Expanded(
-            child: Text(user.email, maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: Text(
+              user.email,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
           const SizedBox(width: 16),
-          ConstrainedBox(constraints: BoxConstraints(maxWidth: 100), child: Text('ID: ${user.id}'))
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: 100),
+            child: Text('ID: ${user.id}'),
+          ),
         ],
       ),
     );

@@ -29,7 +29,7 @@ class MediaDetailScreen extends StatefulWidget {
 class _MediaDetailScreenState extends State<MediaDetailScreen> {
   late Future<MediaItem?> _mediaFuture;
   late IApiMedia _api;
-  late User user;
+  late User? user;
 
   VideoPlayerController? _videoController;
   String? _videoError;
@@ -50,7 +50,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
 
     if (widget.admin) {
       final userResponse = await ApiAdmin().getUser(response.userId);
-      user = User.fromResponse(userResponse);
+      if (userResponse != null) {
+        user = User.fromResponse(userResponse);
+      }
     }
 
     return MediaItem.fromResponse(response);
@@ -378,25 +380,29 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
           'Komentarz',
           Text(item.comment.isEmpty ? 'Brak komentarza.' : item.comment),
         ),
-        if (widget.admin)
+        if (widget.admin && user != null)
           _buildInfoTile(
             'Użytkownik',
             Row(
               children: [
-                Expanded(child: Text(user.username)),
-                Text('ID: ${user.id}'),
+                Expanded(child: Text(user!.username)),
+                Text('ID: ${user!.id}'),
               ],
             ),
+            onTap: () {
+              context.push('/admin/users/${user!.id}');
+            }
           ),
       ],
     );
   }
 
-  Widget _buildInfoTile(String title, Widget widget) {
+  Widget _buildInfoTile(String title, Widget widget, {void Function()? onTap}) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(title),
       subtitle: widget,
+      onTap: onTap,
     );
   }
 

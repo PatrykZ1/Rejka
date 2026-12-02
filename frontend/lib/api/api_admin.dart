@@ -13,6 +13,7 @@ import 'package:boundingbox/models/paginated_media_list.dart';
 import 'package:boundingbox/models/registration_rating.dart';
 import 'package:boundingbox/models/user.dart';
 import 'package:boundingbox/models/user_filter.dart';
+import 'package:boundingbox/models/user_status.dart';
 import 'package:dio/dio.dart';
 
 import 'models/response/user_response.dart';
@@ -155,9 +156,6 @@ class ApiAdmin implements IApiMedia {
       switch (e.response?.statusCode) {
         case 400:
           {
-            print(
-              'response: ${e.response?.data}\nmessage: ${e.message}\nerror: ${e.error}',
-            );
             throw ApiResponseException(
               'Brakujące lub nieprawidłowe dane żądania.',
             );
@@ -182,25 +180,63 @@ class ApiAdmin implements IApiMedia {
     }
   }
 
-  Future<UserResponse> getUser(int userId) async {
+  Future<UserResponse?> getUser(int userId) async {
     try {
       final response = await _api.get('/admin/users/$userId');
-      return UserResponse.fromJson(
-        Map<String, dynamic>.from(response.data as Map),
-      );
-    } on DioException catch (error) {
-      throw _toApiException(error);
+      return UserResponse.fromJson(response.data);
+    } on DioException catch (e) {
+      switch (e.response?.statusCode) {
+        case 401:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 403:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 404:
+          {
+            throw ApiResponseException('Nie znaleziono strony.');
+          }
+        default:
+          {
+            throw ApiResponseException('Nieznany błąd.');
+          }
+      }
     }
   }
 
-  Future<void> updateUserState(int userId, String newState) async {
+  Future<void> updateUserState(int userId, UserStatus newState) async {
     try {
       await _api.patch(
         '/admin/users/$userId/state',
-        data: {'newState': newState},
+        data: {'newState': newState.toString()},
       );
-    } on DioException catch (error) {
-      throw _toApiException(error);
+    } on DioException catch (e) {
+      switch (e.response?.statusCode) {
+        case 400:
+          {
+            throw ApiResponseException(
+              'Brakujące lub nieprawidłowe dane żądania.',
+            );
+          }
+        case 401:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 403:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 404:
+          {
+            throw ApiResponseException('Nie znaleziono strony.');
+          }
+        default:
+          {
+            throw ApiResponseException('Nieznany błąd.');
+          }
+      }
     }
   }
 

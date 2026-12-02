@@ -12,6 +12,11 @@ enum UserStatus {
       orElse: () => throw ArgumentError('Unknown UserStatus: $value'),
     );
   }
+
+  @override
+  String toString() {
+    return name.toUpperCase();
+  }
 }
 
 class UserStatusConverter implements JsonConverter<UserStatus, String> {
