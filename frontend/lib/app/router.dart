@@ -14,6 +14,8 @@ import 'package:boundingbox/screens/media_upload_screen.dart';
 import 'package:boundingbox/screens/register_screen.dart';
 import 'package:boundingbox/screens/registration_detail_screen.dart';
 import 'package:boundingbox/screens/registration_list_screen.dart';
+import 'package:boundingbox/widgets/drawer.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../screens/home_screen.dart';
@@ -36,7 +38,7 @@ final GoRouter router = GoRouter(
     return null;
   },
   errorBuilder: (context, state) {
-    return BlankScreen(message: 'Strona ${state.path} jest błędna.');
+    return BlankScreen(message: 'Strona ${state.uri} jest błędna.');
   },
   routes: [
     GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
@@ -50,8 +52,15 @@ final GoRouter router = GoRouter(
       builder: (context, state) => const AdminUsersScreen(),
     ),
     GoRoute(
-      path: '/admin/media',
-      builder: (context, state) => MediaListScreen(api: ApiAdmin()),
+      path: '/admin/media/contents',
+      builder: (context, state) => MediaListScreen(admin: true),
+    ),
+    GoRoute(
+      path: '/admin/media/contents/:mediaId',
+      builder: (context, state) => MediaDetailScreen(
+        mediaId: int.parse(state.pathParameters['mediaId']!),
+        admin: true,
+      ),
     ),
     GoRoute(
       path: '/register',
@@ -64,13 +73,13 @@ final GoRouter router = GoRouter(
     ),
     GoRoute(
       path: '/media/contents',
-      builder: (context, state) => MediaListScreen(api: ApiMedia()),
+      builder: (context, state) => MediaListScreen(admin: false, drawer: AppDrawer()),
     ),
     GoRoute(
       path: '/media/contents/:mediaId',
       builder: (context, state) => MediaDetailScreen(
         mediaId: int.parse(state.pathParameters['mediaId']!),
-        api: ApiMedia(),
+        admin: false,
       ),
     ),
     GoRoute(

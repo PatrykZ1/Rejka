@@ -1,3 +1,4 @@
+import 'package:boundingbox/api/api_admin.dart';
 import 'package:boundingbox/constants.dart';
 import 'package:boundingbox/models/analysis_status.dart';
 import 'package:boundingbox/widgets/snackbars.dart';
@@ -11,12 +12,12 @@ import 'package:boundingbox/models/media_item.dart';
 
 class MediaDetailScreen extends StatefulWidget {
   final int mediaId;
-  final IApiMedia api;
+  final bool admin;
 
   const MediaDetailScreen({
     super.key,
     required this.mediaId,
-    required this.api,
+    required this.admin,
   });
 
   @override
@@ -34,7 +35,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _api = widget.api;
+    _api = widget.admin ? ApiAdmin() : ApiMedia();
     _mediaFuture = _fetchMedia();
   }
 
@@ -368,6 +369,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
           'Komentarz',
           Text(item.comment.isEmpty ? 'Brak komentarza.' : item.comment),
         ),
+        if (widget.admin) ...[
+          // user tile
+          ]
       ],
     );
   }

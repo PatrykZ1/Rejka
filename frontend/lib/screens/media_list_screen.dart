@@ -1,8 +1,8 @@
+import 'package:boundingbox/api/api_admin.dart';
 import 'package:boundingbox/constants.dart';
 import 'package:boundingbox/models/media_filter.dart';
 import 'package:boundingbox/models/media_item.dart';
 import 'package:boundingbox/models/paginated_media_list.dart';
-import 'package:boundingbox/widgets/drawer.dart';
 import 'package:boundingbox/widgets/media_thumbnail.dart';
 import 'package:flutter/material.dart';
 
@@ -11,9 +11,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 class MediaListScreen extends StatefulWidget {
-  const MediaListScreen({super.key, required this.api});
+  const MediaListScreen({super.key, required this.admin, this.drawer});
 
-  final IApiMedia api;
+  final bool admin;
+  final Widget? drawer;
 
   @override
   State<MediaListScreen> createState() => _MediaListScreenState();
@@ -31,7 +32,7 @@ class _MediaListScreenState extends State<MediaListScreen> {
   @override
   void initState() {
     super.initState();
-    _api = widget.api;
+    _api = widget.admin ? ApiAdmin() : ApiMedia();
     _mediaListFuture = _fetchMediaList();
   }
 
@@ -58,7 +59,7 @@ class _MediaListScreenState extends State<MediaListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text(applicationName)),
-      drawer: AppDrawer(),
+      drawer: widget.drawer,
       body: FutureBuilder<PaginatedMediaList?>(
         future: _mediaListFuture,
         builder: (context, snapshot) {
@@ -130,22 +131,23 @@ class _MediaListScreenState extends State<MediaListScreen> {
                       ),
                     ),
                   ),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: OutlinedButton.icon(
-                        onPressed: () => context
-                            .push('/media/upload')
-                            .then(
-                              (_) => setState(() {
-                                _mediaListFuture = _fetchMediaList();
-                              }),
-                            ),
-                        icon: const Icon(Icons.add),
-                        label: const Text('Dodaj plik'),
+                  if (!widget.admin)
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: OutlinedButton.icon(
+                          onPressed: () => context
+                              .push('/media/upload')
+                              .then(
+                                (_) => setState(() {
+                                  _mediaListFuture = _fetchMediaList();
+                                }),
+                              ),
+                          icon: const Icon(Icons.add),
+                          label: const Text('Dodaj plik'),
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
             );
@@ -212,7 +214,7 @@ class _MediaListScreenState extends State<MediaListScreen> {
       ),
       onTap: () {
         context
-            .push('/media/contents/${item.id}')
+            .push('${widget.admin ? '/admin' : ''}/media/contents/${item.id}')
             .then(
               (_) => setState(() {
                 _mediaListFuture = _fetchMediaList();

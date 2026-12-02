@@ -25,7 +25,7 @@ class _AdminScreenState extends State<AdminScreen> {
   final List<String> _adminPages = [
     '/admin/stats',
     '/admin/users',
-    '/admin/media',
+    '/admin/media/contents',
   ];
 
   final List<String> _titles = ['Statystyki', 'Użytkownicy', 'Media'];
