@@ -20,7 +20,7 @@ void main() {
     await waitFor(tester, find.byIcon(Icons.menu));
     await waitUntil(
       tester,
-          () => find.text(applicationName).evaluate().length == 2,
+      () => find.text(applicationName).evaluate().length == 2,
       what: 'home (2x $applicationName)',
     );
   }
@@ -93,8 +93,8 @@ void main() {
   });
 
   itest('after logout protected pages redirect to login screen', (
-      tester,
-      ) async {
+    tester,
+  ) async {
     await freshUser(tester);
     await start(tester, '/');
     await waitForHome(tester);

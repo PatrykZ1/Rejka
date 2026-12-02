@@ -29,20 +29,20 @@ void _mockSecureStorage() {
   const channel = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(channel, (call) async {
-    final args = call.arguments as Map?;
-    switch (call.method) {
-      case 'write':
-        _secureStorage[args?['key']] = args?['value'];
-        return null;
-      case 'read':
-        return _secureStorage[args?['key']];
-      case 'delete':
-        _secureStorage.remove(args?['key']);
-        return null;
-      default:
-        return null;
-    }
-  });
+        final args = call.arguments as Map?;
+        switch (call.method) {
+          case 'write':
+            _secureStorage[args?['key']] = args?['value'];
+            return null;
+          case 'read':
+            return _secureStorage[args?['key']];
+          case 'delete':
+            _secureStorage.remove(args?['key']);
+            return null;
+          default:
+            return null;
+        }
+      });
 }
 
 void setUpIntegration() {
@@ -72,16 +72,16 @@ String _visibleTexts() => find
     .join(' | ');
 
 Future<void> waitUntil(
-    WidgetTester tester,
-    bool Function() ok, {
-      int seconds = 20,
-      String what = 'warunek',
-    }) async {
+  WidgetTester tester,
+  bool Function() ok, {
+  int seconds = 20,
+  String what = 'warunek',
+}) async {
   for (var i = 0; i < seconds * 10; i++) {
     await tester.pump(const Duration(milliseconds: 100));
     if (ok()) return;
     await tester.runAsync(
-          () => Future.delayed(const Duration(milliseconds: 100)),
+      () => Future.delayed(const Duration(milliseconds: 100)),
     );
   }
   throw TestFailure(
@@ -91,13 +91,13 @@ Future<void> waitUntil(
 
 Future<void> waitFor(WidgetTester tester, Finder finder) => waitUntil(
   tester,
-      () => finder.evaluate().isNotEmpty,
+  () => finder.evaluate().isNotEmpty,
   what: finder.describeMatch(Plurality.one),
 );
 
 Future<void> waitGone(WidgetTester tester, Finder finder) => waitUntil(
   tester,
-      () => finder.evaluate().isEmpty,
+  () => finder.evaluate().isEmpty,
   what: 'disappearance ${finder.describeMatch(Plurality.one)}',
 );
 
@@ -180,10 +180,10 @@ void clearSnackBars(WidgetTester tester) {
 
 // Clean up timers
 void itest(
-    String name,
-    Future<void> Function(WidgetTester tester) body, {
-      Timeout? timeout,
-    }) {
+  String name,
+  Future<void> Function(WidgetTester tester) body, {
+  Timeout? timeout,
+}) {
   testWidgets(name, timeout: timeout, (tester) async {
     try {
       await body(tester);
@@ -191,7 +191,7 @@ void itest(
       await tester.pumpWidget(const SizedBox());
       for (var i = 0; i < 3; i++) {
         await tester.runAsync(
-              () => Future.delayed(const Duration(milliseconds: 300)),
+          () => Future.delayed(const Duration(milliseconds: 300)),
         );
         await tester.pump(const Duration(seconds: 20));
       }

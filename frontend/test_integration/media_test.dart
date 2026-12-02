@@ -126,7 +126,7 @@ void main() {
   itest(
     'edit is saved on the server and the form is filled again from it',
     timeout: const Timeout(Duration(minutes: 2)),
-        (tester) async {
+    (tester) async {
       useBigScreen(tester);
       await freshUser(tester);
       await seedMedia(tester, ['edit.jpg']);
@@ -138,7 +138,10 @@ void main() {
       await tester.tap(find.text('Edytuj dane pliku'));
       await waitFor(tester, field('Nazwa pliku'));
       await tester.enterText(field('Nazwa pliku'), '  passat  ');
-      await tester.enterText(field('Komentarz'), '  mój passat robi we wsi szum  ');
+      await tester.enterText(
+        field('Komentarz'),
+        '  mój passat robi we wsi szum  ',
+      );
       await tester.enterText(field('Szerokość'), '21');
       await tester.enterText(field('Długość'), '37');
       await addPlate(tester, 'p1 werko');
@@ -170,7 +173,7 @@ void main() {
   itest(
     'another user cannot see, open or delete my files',
     timeout: const Timeout(Duration(minutes: 2)),
-        (tester) async {
+    (tester) async {
       useBigScreen(tester);
       final owner = await freshUser(tester);
       await seedMedia(tester, ['private.jpg']);
@@ -189,8 +192,11 @@ void main() {
       await startApp(tester, '/media/contents/$id');
       await waitUntil(
         tester,
-            () =>
-        find.text('Nie znaleziono szukanego pliku.').evaluate().isNotEmpty ||
+        () =>
+            find
+                .text('Nie znaleziono szukanego pliku.')
+                .evaluate()
+                .isNotEmpty ||
             find.text('Błąd przy wczytywaniu danych.').evaluate().isNotEmpty,
         what: 'error message instead of the foreign file',
       );
@@ -207,7 +213,7 @@ void main() {
       // the owner still has the file
       await real(
         tester,
-            () => ApiAccount().login(email: owner, password: password),
+        () => ApiAccount().login(email: owner, password: password),
       );
       expect((await fetchMedia(tester, id))?.fileName, 'private.jpg');
     },
