@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:boundingbox/api/models/request/refresh_request.dart';
 import 'package:boundingbox/app/navigation_service.dart';
 import 'package:boundingbox/constants.dart';
@@ -82,6 +84,40 @@ class ApiCore {
       await saveToken(key: _refreshTokenKey, token: token);
   Future<String?> getRefreshToken() async =>
       await getToken(key: _refreshTokenKey);
+  Future<String?> getAccessToken() async =>
+      await getToken(key: _accessTokenKey);
+
+  Future<bool> isAdmin() async {
+    final token = await getAccessToken();
+    if (token == null) return false;
+
+    final parts = token.split('.');
+    if (parts.length != 3) return false;
+
+    try {
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
+      if (payload is! Map<String, dynamic>) return false;
+      final roles = [
+        payload['role'],
+        payload['roles'],
+        payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'],
+      ];
+      return roles.any((value) {
+        if (value is String) return value.toUpperCase() == 'ADMIN';
+        if (value is List) {
+          return value.any(
+            (role) => role is String && role.toUpperCase() == 'ADMIN',
+          );
+        }
+        return false;
+      });
+    } on FormatException {
+      return false;
+    }
+  }
+
   Future<void> removeTokens() async {
     await removeToken(key: _accessTokenKey);
     await removeToken(key: _refreshTokenKey);

@@ -1,5 +1,7 @@
+import 'package:boundingbox/api/api_admin.dart';
 import 'package:boundingbox/constants.dart';
 import 'package:boundingbox/models/analysis_status.dart';
+import 'package:boundingbox/models/user.dart';
 import 'package:boundingbox/widgets/snackbars.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -11,8 +13,13 @@ import 'package:boundingbox/models/media_item.dart';
 
 class MediaDetailScreen extends StatefulWidget {
   final int mediaId;
+  final bool admin;
 
-  const MediaDetailScreen({super.key, required this.mediaId});
+  const MediaDetailScreen({
+    super.key,
+    required this.mediaId,
+    required this.admin,
+  });
 
   @override
   State<MediaDetailScreen> createState() => _MediaDetailScreenState();
@@ -20,7 +27,8 @@ class MediaDetailScreen extends StatefulWidget {
 
 class _MediaDetailScreenState extends State<MediaDetailScreen> {
   late Future<MediaItem?> _mediaFuture;
-  final _api = ApiMedia();
+  late IApiMedia _api;
+  late User? user;
 
   VideoPlayerController? _videoController;
   String? _videoError;
@@ -29,14 +37,23 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
   @override
   void initState() {
     super.initState();
+    _api = widget.admin ? ApiAdmin() : ApiMedia();
     _mediaFuture = _fetchMedia();
   }
 
   Future<MediaItem?> _fetchMedia() async {
-    final response = await ApiMedia().getMediaItem(widget.mediaId);
+    final response = await _api.getMediaItem(widget.mediaId);
     if (response == null) {
       return null;
     }
+
+    if (widget.admin) {
+      final userResponse = await ApiAdmin().getUser(response.userId);
+      if (userResponse != null) {
+        user = User.fromResponse(userResponse);
+      }
+    }
+
     return MediaItem.fromResponse(response);
   }
 
@@ -362,15 +379,29 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
           'Komentarz',
           Text(item.comment.isEmpty ? 'Brak komentarza.' : item.comment),
         ),
+        if (widget.admin && user != null)
+          _buildInfoTile(
+            'Użytkownik',
+            Row(
+              children: [
+                Expanded(child: Text(user!.username)),
+                Text('ID: ${user!.id}'),
+              ],
+            ),
+            onTap: () {
+              context.push('/admin/users/${user!.id}');
+            },
+          ),
       ],
     );
   }
 
-  Widget _buildInfoTile(String title, Widget widget) {
+  Widget _buildInfoTile(String title, Widget widget, {void Function()? onTap}) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(title),
       subtitle: widget,
+      onTap: onTap,
     );
   }
 

@@ -10,6 +10,7 @@ import 'package:boundingbox/screens/media_detail_screen.dart';
 import 'package:boundingbox/screens/media_edit_screen.dart';
 import 'package:boundingbox/screens/media_list_screen.dart';
 import 'package:boundingbox/screens/media_upload_screen.dart';
+import 'package:boundingbox/widgets/drawer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart' hide Fake;
 import 'package:go_router/go_router.dart';
@@ -89,18 +90,21 @@ GoRouter createMediaRouter({
       ),
       GoRoute(
         path: '/media/contents',
-        builder: (context, state) => const MediaListScreen(),
+        builder: (context, state) =>
+            MediaListScreen(admin: false, drawer: AppDrawer()),
       ),
       GoRoute(
         path: '/media/contents/:mediaId',
         builder: (context, state) => MediaDetailScreen(
           mediaId: int.parse(state.pathParameters['mediaId']!),
+          admin: false,
         ),
       ),
       GoRoute(
         path: '/media/edit/:mediaId',
         builder: (context, state) => MediaEditScreen(
           mediaId: int.parse(state.pathParameters['mediaId']!),
+          api: ApiMedia(),
         ),
       ),
       GoRoute(
