@@ -55,20 +55,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(applicationName),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text(applicationName), centerTitle: true),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20.0),
           child: ConstrainedBox(
             constraints: BoxConstraints(
-              minHeight: MediaQuery.of(context).size.height -
+              minHeight:
+                  MediaQuery.of(context).size.height -
                   MediaQuery.of(context).padding.top -
                   kToolbarHeight -
                   40,
@@ -80,10 +77,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 children: [
                   const Text(
                     'Załóż konto',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
                   ),
 
                   const SizedBox(height: 30),
@@ -122,9 +116,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         return 'Wpisz adres email';
                       }
 
-                      final emailRegex = RegExp(
-                        r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                      );
+                      final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
                       if (!emailRegex.hasMatch(value.trim())) {
                         return 'Wpisz poprawny adres email';
@@ -177,9 +169,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   TextButton(
                     onPressed: () => context.go('/login'),
-                    child: const Text(
-                      'Zaloguj się na istniejące konto',
-                    ),
+                    child: const Text('Zaloguj się na istniejące konto'),
                   ),
                 ],
               ),
