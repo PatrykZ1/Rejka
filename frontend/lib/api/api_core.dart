@@ -37,9 +37,16 @@ class ApiCore {
         },
         // If unauthorized then try to refresh JWT token
         onError: (e, handler) async {
+          final request = e.requestOptions;
+          if (request.extra['retried'] == true) {
+            handler.next(e);
+          }
           if (e.response?.statusCode == 401) {
             try {
+              request.extra['retried'] = true;
               await refresh();
+              final response = await _dio.fetch(request);
+              handler.resolve(response);
             } catch (e) {
               // If refresh unsuccessful then reroute to login screen
               final context = NavigationService.navigatorKey.currentContext;
@@ -198,7 +205,7 @@ class ApiCore {
     try {
       final token = await getToken(key: _refreshTokenKey);
       if (token == null || token.isEmpty) {
-        return;
+        throw Exception('Brak tokenu.');
       }
 
       final request = RefreshRequest(refreshToken: token);
@@ -223,11 +230,10 @@ class ApiCore {
           }
       }
     } catch (e) {
-      throw ApiResponseException('Nieznany błąd odświeżenia tokenu.');
+      // If error occurred then clear user tokens
+      await removeToken(key: _accessTokenKey);
+      await removeToken(key: _refreshTokenKey);
+      rethrow;
     }
-
-    // If error occurred then clear user tokens
-    await removeToken(key: _accessTokenKey);
-    await removeToken(key: _refreshTokenKey);
   }
 }
