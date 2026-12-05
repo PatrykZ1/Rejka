@@ -11,8 +11,8 @@ class MediaFilter {
   final DateTime? recordedTo;
 
   const MediaFilter({
-    this.sorting = MediaSortingType.title,
-    this.sortingDescending = false,
+    this.sorting = MediaSortingType.recordedAt,
+    this.sortingDescending = true,
     this.searchTitle,
     this.searchUsername,
     this.locationPoint,
@@ -34,7 +34,7 @@ enum MediaSortingType {
       "RATING": rating,
     };
 
-    return map[value] ?? MediaSortingType.title;
+    return map[value] ?? MediaSortingType.recordedAt;
   }
 
   @override
@@ -44,7 +44,7 @@ enum MediaSortingType {
       recordedAt: "RECORDED_AT",
       rating: "RATING",
     };
-    return map[this] ?? "TITLE";
+    return map[this] ?? "RECORDED_AT";
   }
 
   toDisplayString() {
@@ -53,6 +53,6 @@ enum MediaSortingType {
       recordedAt: "Nagrano dnia",
       rating: "Ocena",
     };
-    return map[this] ?? "Tytuł";
+    return map[this] ?? "Nagrano dnia";
   }
 }
