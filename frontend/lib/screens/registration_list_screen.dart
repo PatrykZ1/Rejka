@@ -6,7 +6,6 @@ import 'package:boundingbox/models/registration_filter.dart';
 import 'package:boundingbox/models/registration_item.dart';
 import 'package:boundingbox/models/registration_rating.dart';
 import 'package:boundingbox/widgets/drawer.dart';
-import 'package:boundingbox/widgets/registration_plate.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
