@@ -205,7 +205,7 @@ class ApiCore {
     try {
       final token = await getToken(key: _refreshTokenKey);
       if (token == null || token.isEmpty) {
-        return;
+        throw Exception('Brak tokenu.');
       }
 
       final request = RefreshRequest(refreshToken: token);
@@ -230,11 +230,10 @@ class ApiCore {
           }
       }
     } catch (e) {
-      throw ApiResponseException('Nieznany błąd odświeżenia tokenu.');
+      // If error occurred then clear user tokens
+      await removeToken(key: _accessTokenKey);
+      await removeToken(key: _refreshTokenKey);
+      rethrow;
     }
-
-    // If error occurred then clear user tokens
-    await removeToken(key: _accessTokenKey);
-    await removeToken(key: _refreshTokenKey);
   }
 }
