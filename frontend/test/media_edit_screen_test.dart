@@ -67,6 +67,81 @@ void main() {
   });
 
   group('Edit location and date', () {
+    testWidgets('map selection sends a complete coordinate pair', (
+      tester,
+    ) async {
+      stubItem(mediaResponse(latitude: null, longitude: null));
+      stubEdit();
+      await open(tester, '/media/edit/42');
+
+      final map = find.byKey(const Key('media-location-map'));
+      await tester.ensureVisible(map);
+      await tester.tapAt(tester.getCenter(map));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('© OpenStreetMap contributors · ODbL 1.0'),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<TextField>(field('Szerokość')).controller!.text,
+        isNotEmpty,
+      );
+      expect(find.byKey(const Key('media-location-marker')), findsOneWidget);
+
+      await tapText(tester, 'Zapisz zmiany');
+
+      expect(editArgs[#latitude], closeTo(52.1, 0.1));
+      expect(editArgs[#longitude], closeTo(19.4, 0.1));
+    });
+
+    testWidgets('existing coordinates are shown as a map pin', (tester) async {
+      await open(tester, '/media/edit/42');
+
+      expect(find.byKey(const Key('media-location-marker')), findsOneWidget);
+    });
+
+    testWidgets('map attribution is visible without an info shortcut', (
+      tester,
+    ) async {
+      await open(tester, '/media/edit/42');
+
+      expect(find.byTooltip('Licencje mapy i aplikacji'), findsNothing);
+      expect(
+        find.text('© OpenStreetMap contributors · ODbL 1.0'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('off-center selection stays pinned while zooming', (
+      tester,
+    ) async {
+      stubItem(mediaResponse(latitude: null, longitude: null));
+      stubEdit();
+      await open(tester, '/media/edit/42');
+
+      final map = find.byKey(const Key('media-location-map'));
+      await tester.ensureVisible(map);
+      final mapCenter = tester.getCenter(map);
+      final tapPoint = mapCenter + const Offset(50, -30);
+      await tester.tapAt(tapPoint);
+      await tester.pumpAndSettle();
+
+      final marker = find.byKey(const Key('media-location-marker'));
+      Offset markerTip() => tester.getTopLeft(marker) + const Offset(24, 48);
+      expect(markerTip().dx, closeTo(tapPoint.dx, 1));
+      expect(markerTip().dy, closeTo(tapPoint.dy, 1));
+
+      await tester.tap(find.byTooltip('Przybliż mapę'));
+      await tester.pumpAndSettle();
+      expect(markerTip().dx, closeTo(tapPoint.dx, 1));
+      expect(markerTip().dy, closeTo(tapPoint.dy, 1));
+
+      await tester.tap(find.byTooltip('Oddal mapę'));
+      await tester.pumpAndSettle();
+      expect(markerTip().dx, closeTo(tapPoint.dx, 1));
+      expect(markerTip().dy, closeTo(tapPoint.dy, 1));
+    });
+
     testWidgets('comma is accepted', (tester) async {
       stubEdit();
       await open(tester, '/media/edit/42');
@@ -76,6 +151,21 @@ void main() {
 
       expect(editArgs[#latitude], 50.5);
       expect(editArgs[#longitude], 19.25);
+    });
+
+    testWidgets('incomplete coordinates are not sent to the API', (
+      tester,
+    ) async {
+      stubEdit();
+      await open(tester, '/media/edit/42');
+      await tester.enterText(field('Długość'), '');
+      await tapText(tester, 'Zapisz zmiany');
+
+      expect(
+        find.textContaining('Podaj poprawną parę współrzędnych'),
+        findsOneWidget,
+      );
+      verifyNever(callEdit);
     });
 
     testWidgets('file without location or date results in null values in API', (
@@ -362,11 +452,18 @@ void main() {
     await tester.tap(find.text('Edytuj dane pliku'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).at(0), 'family');
-    await tester.drag(find.byType(ListView), const Offset(0, -500));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, 'New comment');
-    await tester.ensureVisible(find.text('Oceń'));
+    await tester.enterText(field('Nazwa pliku'), 'family');
+    await tester.scrollUntilVisible(
+      field('Komentarz'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.enterText(field('Komentarz'), 'New comment');
+    await tester.scrollUntilVisible(
+      find.text('Oceń'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Oceń'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));

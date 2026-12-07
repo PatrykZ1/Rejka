@@ -2,10 +2,12 @@ import 'package:boundingbox/api/api_admin.dart';
 import 'package:boundingbox/constants.dart';
 import 'package:boundingbox/models/analysis_status.dart';
 import 'package:boundingbox/models/user.dart';
+import 'package:boundingbox/widgets/media_location_picker.dart';
 import 'package:boundingbox/widgets/snackbars.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:video_player/video_player.dart';
 
 import 'package:boundingbox/api/api_media.dart';
@@ -357,15 +359,20 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
 
   Widget _buildInfoSection(MediaItem item) {
     final formatter = DateFormat.yMMMMd('pl_PL').add_Hms();
+    final latitude = item.latitude;
+    final longitude = item.longitude;
+    final coordinates = latitude == null || longitude == null
+        ? null
+        : LatLng(latitude, longitude);
 
     final recordedAt = item.recordedAt != null
         ? Text(formatter.format(item.recordedAt!))
         : Text('Brak podanej daty.');
-    final location = item.latitude != null && item.longitude != null
+    final location = coordinates != null
         ? Row(
             children: [
-              Expanded(child: Center(child: Text('${item.latitude}°'))),
-              Expanded(child: Center(child: Text('${item.longitude}°'))),
+              Expanded(child: Center(child: Text('${coordinates.latitude}°'))),
+              Expanded(child: Center(child: Text('${coordinates.longitude}°'))),
             ],
           )
         : Text('Brak położenia.');
@@ -373,6 +380,10 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
     return Column(
       children: [
         _buildInfoTile('Położenie', location),
+        if (coordinates != null) ...[
+          const SizedBox(height: 8),
+          MediaLocationPicker(location: coordinates),
+        ],
         _buildInfoTile('Nagrano dnia', recordedAt),
         _buildInfoTile('Wgrano dnia', Text(formatter.format(item.uploadedAt))),
         _buildInfoTile(

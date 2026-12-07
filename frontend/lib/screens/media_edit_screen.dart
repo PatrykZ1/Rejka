@@ -3,11 +3,13 @@ import 'package:boundingbox/constants.dart';
 import 'package:boundingbox/models/media_item.dart';
 import 'package:boundingbox/models/registration_rating.dart';
 import 'package:boundingbox/utils/registration_validator.dart';
+import 'package:boundingbox/widgets/media_location_picker.dart';
 import 'package:boundingbox/widgets/rating_picker.dart';
 import 'package:boundingbox/widgets/snackbars.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:video_player/video_player.dart';
 
 class MediaEditScreen extends StatefulWidget {
@@ -33,6 +35,7 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
   bool _saving = false;
   bool _videoFailed = false;
   DateTime? _recordedAt;
+  LatLng? _location;
   List<String> _registrations = [];
   Map<String, num> _ratings = {};
   VideoPlayerController? _video;
@@ -67,6 +70,9 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
       _comment.text = item.comment;
       _lat.text = item.latitude?.toString() ?? '';
       _lon.text = item.longitude?.toString() ?? '';
+      _location = item.latitude == null || item.longitude == null
+          ? null
+          : LatLng(item.latitude!, item.longitude!);
       _recordedAt = item.recordedAt;
       _registrations = List.of(item.registrations);
       _ratings = {for (final r in item.ratings) r.registration: r.rating};
@@ -93,6 +99,29 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
 
   double? _parse(TextEditingController c) =>
       double.tryParse(c.text.replaceAll(',', '.'));
+
+  void _selectLocation(LatLng location) {
+    _lat.text = location.latitude.toStringAsFixed(6);
+    _lon.text = location.longitude.toStringAsFixed(6);
+    setState(() => _location = location);
+  }
+
+  void _onCoordinateChanged() {
+    final latitude = _parse(_lat);
+    final longitude = _parse(_lon);
+    if (latitude != null &&
+        longitude != null &&
+        latitude >= -90 &&
+        latitude <= 90 &&
+        longitude >= -180 &&
+        longitude <= 180) {
+      setState(() => _location = LatLng(latitude, longitude));
+    } else if (_lat.text.trim().isEmpty &&
+        _lon.text.trim().isEmpty &&
+        (_item?.latitude == null || _item?.longitude == null)) {
+      setState(() => _location = null);
+    }
+  }
 
   Future<String?> _askPlate() {
     final c = TextEditingController();
@@ -182,13 +211,37 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
       return;
     }
 
+    final latitudeText = _lat.text.trim();
+    final longitudeText = _lon.text.trim();
+    double? latitude = item.latitude;
+    double? longitude = item.longitude;
+    if (latitudeText.isNotEmpty || longitudeText.isNotEmpty) {
+      final parsedLatitude = _parse(_lat);
+      final parsedLongitude = _parse(_lon);
+      if (parsedLatitude == null ||
+          parsedLongitude == null ||
+          parsedLatitude < -90 ||
+          parsedLatitude > 90 ||
+          parsedLongitude < -180 ||
+          parsedLongitude > 180) {
+        _snack(
+          snackBarError(
+            'Podaj poprawną parę współrzędnych (szerokość: -90–90, długość: -180–180).',
+          ),
+        );
+        return;
+      }
+      latitude = parsedLatitude;
+      longitude = parsedLongitude;
+    }
+
     setState(() => _saving = true);
     try {
       await _api.editMedia(
         item.id,
         fileName: '$name$_ext',
-        latitude: _parse(_lat) ?? item.latitude,
-        longitude: _parse(_lon) ?? item.longitude,
+        latitude: latitude,
+        longitude: longitude,
         recordedAt: _recordedAt ?? item.recordedAt,
         comment: _comment.text.trim(),
         registrations: _registrations,
@@ -290,6 +343,11 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
           ),
         ),
         const SizedBox(height: 16),
+        MediaLocationPicker(
+          location: _location,
+          onLocationSelected: _selectLocation,
+        ),
+        const SizedBox(height: 12),
         Row(
           children: [
             _coordField(_lat, 'Szerokość'),
@@ -340,6 +398,7 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
           signed: true,
         ),
         decoration: InputDecoration(labelText: label, suffixText: '°'),
+        onChanged: (_) => _onCoordinateChanged(),
       ),
     );
   }
