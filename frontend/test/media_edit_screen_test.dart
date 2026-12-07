@@ -100,14 +100,46 @@ void main() {
       expect(find.byKey(const Key('media-location-marker')), findsOneWidget);
     });
 
-    testWidgets('map dependency licenses are accessible from the map panel', (
+    testWidgets('map attribution is visible without an info shortcut', (
       tester,
     ) async {
       await open(tester, '/media/edit/42');
-      await tester.tap(find.byTooltip('Licencje mapy i aplikacji'));
+
+      expect(find.byTooltip('Licencje mapy i aplikacji'), findsNothing);
+      expect(
+        find.text('© OpenStreetMap contributors · ODbL 1.0'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('off-center selection stays pinned while zooming', (
+      tester,
+    ) async {
+      stubItem(mediaResponse(latitude: null, longitude: null));
+      stubEdit();
+      await open(tester, '/media/edit/42');
+
+      final map = find.byKey(const Key('media-location-map'));
+      await tester.ensureVisible(map);
+      final mapCenter = tester.getCenter(map);
+      final tapPoint = mapCenter + const Offset(50, -30);
+      await tester.tapAt(tapPoint);
       await tester.pumpAndSettle();
 
-      expect(find.byType(LicensePage), findsOneWidget);
+      final marker = find.byKey(const Key('media-location-marker'));
+      Offset markerTip() => tester.getTopLeft(marker) + const Offset(24, 48);
+      expect(markerTip().dx, closeTo(tapPoint.dx, 1));
+      expect(markerTip().dy, closeTo(tapPoint.dy, 1));
+
+      await tester.tap(find.byTooltip('Przybliż mapę'));
+      await tester.pumpAndSettle();
+      expect(markerTip().dx, closeTo(tapPoint.dx, 1));
+      expect(markerTip().dy, closeTo(tapPoint.dy, 1));
+
+      await tester.tap(find.byTooltip('Oddal mapę'));
+      await tester.pumpAndSettle();
+      expect(markerTip().dx, closeTo(tapPoint.dx, 1));
+      expect(markerTip().dy, closeTo(tapPoint.dy, 1));
     });
 
     testWidgets('comma is accepted', (tester) async {

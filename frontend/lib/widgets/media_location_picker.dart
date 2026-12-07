@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:boundingbox/constants.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -26,10 +25,16 @@ class _MediaLocationPickerState extends State<MediaLocationPicker> {
 
   final _mapController = MapController();
   bool _mapReady = false;
+  LatLng? _pendingMapSelection;
 
   @override
   void didUpdateWidget(covariant MediaLocationPicker oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final mapSelection = _pendingMapSelection;
+    _pendingMapSelection = null;
+    if (mapSelection != null && _sameLocation(widget.location, mapSelection)) {
+      return;
+    }
     if (_mapReady && !_sameLocation(widget.location, oldWidget.location)) {
       final location = widget.location ?? _polandCenter;
       final zoom = widget.location == null ? 5.5 : _mapController.camera.zoom;
@@ -61,7 +66,17 @@ class _MediaLocationPickerState extends State<MediaLocationPicker> {
   void _changeZoom(double delta) {
     final camera = _mapController.camera;
     final zoom = (camera.zoom + delta).clamp(3.0, 18.0).toDouble();
-    _mapController.move(camera.center, zoom);
+    final selectedPoint = widget.location;
+    final focalPoint = selectedPoint == null
+        ? camera.nonRotatedSize.center(Offset.zero)
+        : camera.latLngToScreenOffset(selectedPoint);
+    final center = camera.focusedZoomCenter(focalPoint, zoom);
+    _mapController.move(center, zoom);
+  }
+
+  void _onMapTap(LatLng point) {
+    _pendingMapSelection = point;
+    widget.onLocationSelected(point);
   }
 
   @override
@@ -90,14 +105,6 @@ class _MediaLocationPickerState extends State<MediaLocationPicker> {
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
-                IconButton(
-                  onPressed: () => showLicensePage(
-                    context: context,
-                    applicationName: applicationName,
-                  ),
-                  tooltip: 'Licencje mapy i aplikacji',
-                  icon: const Icon(Icons.info_outline),
-                ),
               ],
             ),
           ),
@@ -122,7 +129,7 @@ class _MediaLocationPickerState extends State<MediaLocationPicker> {
                           InteractiveFlag.scrollWheelZoom,
                     ),
                     onMapReady: () => _mapReady = true,
-                    onTap: (_, point) => widget.onLocationSelected(point),
+                    onTap: (_, point) => _onMapTap(point),
                   ),
                   children: [
                     TileLayer(
@@ -137,7 +144,7 @@ class _MediaLocationPickerState extends State<MediaLocationPicker> {
                             point: selectedPoint,
                             width: 48,
                             height: 48,
-                            alignment: Alignment.bottomCenter,
+                            alignment: Alignment.topCenter,
                             child: Icon(
                               Icons.location_pin,
                               key: const Key('media-location-marker'),
