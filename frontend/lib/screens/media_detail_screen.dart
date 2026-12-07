@@ -245,23 +245,25 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      OutlinedButton.icon(
-                        onPressed: () => context
-                            .push('/media/edit/${item.id}')
-                            .then(
-                              (_) => setState(() {
-                                _mediaFuture = _fetchMedia();
-                              }),
-                            ),
-                        icon: Icon(Icons.edit),
-                        label: Text('Edytuj dane pliku'),
-                      ),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        onPressed: () => _downloadMedia(item),
-                        icon: Icon(Icons.download),
-                        label: Text('Pobierz plik'),
-                      ),
+                      if (!widget.admin) ...[
+                        OutlinedButton.icon(
+                          onPressed: () => context
+                              .push('/media/edit/${item.id}')
+                              .then(
+                                (_) => setState(() {
+                                  _mediaFuture = _fetchMedia();
+                                }),
+                              ),
+                          icon: Icon(Icons.edit),
+                          label: Text('Edytuj dane pliku'),
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: () => _downloadMedia(item),
+                          icon: Icon(Icons.download),
+                          label: Text('Pobierz plik'),
+                        ),
+                      ],
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
                         onPressed: () => _deleteMedia(context, item.id),
