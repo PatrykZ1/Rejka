@@ -36,6 +36,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
   VideoPlayerController? _videoController;
   String? _videoError;
   String? _initializedVideoUrl;
+  bool _downloading = false;
 
   @override
   void initState() {
@@ -112,6 +113,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
   }
 
   Future<void> _downloadMedia(MediaItem item) async {
+    setState(() => _downloading = true);
     try {
       final bytes = await _api.downloadMedia(item.id);
       final path = await FilePicker.saveFile(
@@ -128,6 +130,10 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(snackBarError('Błąd pobierania pliku.'));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _downloading = false);
       }
     }
   }
@@ -259,9 +265,19 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
                         ),
                         const SizedBox(height: 8),
                         OutlinedButton.icon(
-                          onPressed: () => _downloadMedia(item),
-                          icon: Icon(Icons.download),
-                          label: Text('Pobierz plik'),
+                          onPressed: _downloading
+                              ? null
+                              : () => _downloadMedia(item),
+                          icon: _downloading
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.download),
+                          label: const Text('Pobierz plik'),
                         ),
                       ],
                       const SizedBox(height: 8),
