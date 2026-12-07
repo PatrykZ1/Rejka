@@ -6,6 +6,7 @@ import 'package:boundingbox/app/router.dart';
 import 'package:boundingbox/screens/media_detail_screen.dart';
 import 'package:boundingbox/screens/media_upload_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -15,6 +16,14 @@ import 'helpers.dart';
 
 void main() {
   setUpIntegration();
+
+  itest('map tile cache can resolve the test cache directory', (tester) async {
+    final cacheDirectory = await const MethodChannel(
+      'plugins.flutter.io/path_provider',
+    ).invokeMethod<String>('getApplicationCacheDirectory');
+
+    expect(cacheDirectory, Directory.systemTemp.path);
+  });
 
   itest(
     'home -> drawer -> media list -> media details -> media edit -> media deletion',

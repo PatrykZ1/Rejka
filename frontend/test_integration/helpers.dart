@@ -45,6 +45,19 @@ void _mockSecureStorage() {
       });
 }
 
+void _mockPathProvider() {
+  const channel = MethodChannel('plugins.flutter.io/path_provider');
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'getApplicationCacheDirectory') {
+          return Directory.systemTemp.path;
+        }
+        throw MissingPluginException(
+          'No test implementation for path_provider.${call.method}',
+        );
+      });
+}
+
 void setUpIntegration() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -60,6 +73,7 @@ void setUpIntegration() {
     HttpOverrides.global = null;
     _secureStorage.clear();
     _mockSecureStorage();
+    _mockPathProvider();
     await ApiCore().removeTokens();
   });
 }
