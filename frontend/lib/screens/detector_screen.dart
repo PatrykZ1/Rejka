@@ -32,7 +32,7 @@ class _DetectorScreenState extends State<DetectorScreen> {
     super.initState();
     unawaited(_yoloController.setShowOverlays(false));
     _pipeline = PlatePipeline(
-      captureFrame: () => _yoloController.captureFrame(),
+      captureFrame: () => _yoloController.capturePhoto(withOverlays: false),
       onTracks: (List<TrackedPlate> updated) {
         if (!mounted) return;
         setState(() {
