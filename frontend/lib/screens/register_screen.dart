@@ -13,8 +13,8 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final ApiAccount api = ApiAccount();
-
   final _formKey = GlobalKey<FormState>();
+  bool _showPassword = false;
 
   final TextEditingController usernameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
@@ -130,7 +130,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                   TextFormField(
                     controller: passwordController,
-                    obscureText: true,
+                    obscureText: !_showPassword,
                     decoration: InputDecoration(
                       labelText: 'Hasło',
                       prefixIcon: const Icon(Icons.lock),
@@ -149,6 +149,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                       return null;
                     },
+                  ),
+                  CheckboxListTile(
+                    title: const Text('Pokaż hasło'),
+                    value: _showPassword,
+                    onChanged: (value) {
+                      setState(() {
+                        _showPassword = value ?? false;
+                      });
+                    },
+                    controlAffinity: ListTileControlAffinity.leading,
+                    contentPadding: EdgeInsets.zero,
                   ),
 
                   const SizedBox(height: 30),
