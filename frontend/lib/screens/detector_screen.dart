@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:ultralytics_yolo/ultralytics_yolo.dart';
 
@@ -6,7 +8,6 @@ import '../features/plate_ocr/models/tracked_plate.dart';
 import '../features/plate_ocr/services/plate_pipeline.dart';
 import '../features/plate_ocr/widgets/plate_overlay.dart';
 import '../features/plate_ocr/widgets/plate_result_card.dart';
-import '../features/detector/widgets/detection_status_card.dart';
 
 class DetectorScreen extends StatefulWidget {
   const DetectorScreen({super.key});
@@ -18,19 +19,18 @@ class DetectorScreen extends StatefulWidget {
 class _DetectorScreenState extends State<DetectorScreen> {
   final YOLOViewController _yoloController = YOLOViewController();
 
-  int detectionCount = 0;
-  String lastDetection = 'Brak detekcji';
-  bool isStreaming = true;
-
   String plateText = '';
   String plateRegion = '';
   List<TrackedPlate> tracks = [];
+  List<Rect> detectionBoxes = [];
+  Size? detectionImageSize;
   PlatePipelineState pipelineState = PlatePipelineState.idle;
   PlatePipeline? _pipeline;
 
   @override
   void initState() {
     super.initState();
+    unawaited(_yoloController.setShowOverlays(false));
     _pipeline = PlatePipeline(
       captureFrame: () => _yoloController.captureFrame(),
       onTracks: (List<TrackedPlate> updated) {
@@ -63,17 +63,25 @@ class _DetectorScreenState extends State<DetectorScreen> {
 
   void _handleResults(List<YOLOResult> results) {
     if (!mounted) return;
+    final imageSize = _inferImageSize(results);
     setState(() {
-      detectionCount = results.length;
-      if (results.isEmpty) {
-        lastDetection = 'Brak detekcji';
-      } else {
-        final first = results.first;
-        lastDetection =
-            '${first.className} ${(first.confidence * 100).toStringAsFixed(1)}%';
-      }
+      detectionBoxes = results.map((result) => result.normalizedBox).toList();
+      detectionImageSize = imageSize ?? detectionImageSize;
     });
     _pipeline?.handleDetections(results);
+  }
+
+  Size? _inferImageSize(List<YOLOResult> results) {
+    for (final result in results) {
+      final normalizedBox = result.normalizedBox;
+      if (normalizedBox.width > 0 && normalizedBox.height > 0) {
+        return Size(
+          result.boundingBox.width / normalizedBox.width,
+          result.boundingBox.height / normalizedBox.height,
+        );
+      }
+    }
+    return null;
   }
 
   void _clearReadings() {
@@ -145,21 +153,13 @@ class _DetectorScreenState extends State<DetectorScreen> {
             ),
           ),
 
-          SafeArea(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: DetectionStatusCard(
-                detectionCount: detectionCount,
-                lastDetection: lastDetection,
-                isStreaming: isStreaming,
-              ),
-            ),
-          ),
-          if (tracks.isNotEmpty)
+          if (detectionImageSize != null &&
+              (detectionBoxes.isNotEmpty || tracks.isNotEmpty))
             Positioned.fill(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 96),
-                child: PlateOverlay(tracks: tracks),
+              child: PlateOverlay(
+                tracks: tracks,
+                detectionBoxes: detectionBoxes,
+                imageSize: detectionImageSize!,
               ),
             ),
           Positioned(
