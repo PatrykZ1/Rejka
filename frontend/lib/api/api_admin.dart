@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:boundingbox/api/api_core.dart';
 import 'package:boundingbox/api/api_media.dart';
@@ -332,6 +333,11 @@ class ApiAdmin implements IApiMedia {
     required List<String> registrations,
     required List<RegistrationRating> ratings,
   }) async {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<Uint8List> downloadMedia(int mediaId) async {
     throw UnimplementedError();
   }
 }

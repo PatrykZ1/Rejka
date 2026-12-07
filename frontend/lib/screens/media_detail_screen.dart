@@ -4,6 +4,7 @@ import 'package:boundingbox/models/analysis_status.dart';
 import 'package:boundingbox/models/user.dart';
 import 'package:boundingbox/widgets/media_location_picker.dart';
 import 'package:boundingbox/widgets/snackbars.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -35,6 +36,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
   VideoPlayerController? _videoController;
   String? _videoError;
   String? _initializedVideoUrl;
+  bool _downloading = false;
 
   @override
   void initState() {
@@ -106,6 +108,32 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(snackBarError('Błąd usuwania pliku.'));
+      }
+    }
+  }
+
+  Future<void> _downloadMedia(MediaItem item) async {
+    setState(() => _downloading = true);
+    try {
+      final bytes = await _api.downloadMedia(item.id);
+      final path = await FilePicker.saveFile(
+        fileName: item.fileName,
+        bytes: bytes,
+      );
+      if (path != null && mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(snackBarInfo('Zapisano plik.'));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(snackBarError('Błąd pobierania pliku.'));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _downloading = false);
       }
     }
   }
@@ -223,17 +251,35 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      OutlinedButton.icon(
-                        onPressed: () => context
-                            .push('/media/edit/${item.id}')
-                            .then(
-                              (_) => setState(() {
-                                _mediaFuture = _fetchMedia();
-                              }),
-                            ),
-                        icon: Icon(Icons.edit),
-                        label: Text('Edytuj dane pliku'),
-                      ),
+                      if (!widget.admin) ...[
+                        OutlinedButton.icon(
+                          onPressed: () => context
+                              .push('/media/edit/${item.id}')
+                              .then(
+                                (_) => setState(() {
+                                  _mediaFuture = _fetchMedia();
+                                }),
+                              ),
+                          icon: Icon(Icons.edit),
+                          label: Text('Edytuj dane pliku'),
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: _downloading
+                              ? null
+                              : () => _downloadMedia(item),
+                          icon: _downloading
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.download),
+                          label: const Text('Pobierz plik'),
+                        ),
+                      ],
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
                         onPressed: () => _deleteMedia(context, item.id),
