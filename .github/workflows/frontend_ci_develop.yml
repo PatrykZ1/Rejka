@@ -63,3 +63,15 @@ jobs:
       - name: Run tests
         run: flutter test
 
+      - name: Build and run E2E integration tests
+        working-directory: .
+        run: |
+          docker compose -p rejka-it -f docker-compose.integration.yml build
+          docker compose -p rejka-it -f docker-compose.integration.yml run --rm flutter-tests
+
+      - name: Teardown integration test environment
+        if: always()
+        working-directory: .
+        run: |
+          docker compose -p rejka-it -f docker-compose.integration.yml down -v
+

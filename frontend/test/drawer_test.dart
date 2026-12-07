@@ -1,82 +1,69 @@
-import 'package:boundingbox/api/api_account.dart';
-import 'package:boundingbox/api/api_core.dart';
-import 'package:boundingbox/constants.dart';
-import 'package:boundingbox/app/router.dart';
+import 'package:boundingbox/api/api_media.dart';
+import 'package:boundingbox/screens/home_screen.dart';
+import 'package:boundingbox/widgets/drawer.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:mocktail/mocktail.dart';
 
-class MockApiAccount extends Mock implements ApiAccount {}
+import 'helpers/media_test_helpers.dart';
 
 void main() {
-  late MockApiAccount mockApiAccount;
-  final Map<String, String> fakeSecureStorage = {};
+  late MockApiMedia api;
+
+  setUpAll(() async {
+    await initializeDateFormatting('pl_PL');
+    registerFallbackValue(FakeMediaFilter());
+  });
 
   setUp(() {
-    TestWidgetsFlutterBinding.ensureInitialized();
-    mockApiAccount = MockApiAccount();
-    ApiAccount.mockInstance = mockApiAccount;
-
-    const MethodChannel channel = MethodChannel(
-      'plugins.it_nomads.com/flutter_secure_storage',
-    );
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-          final Map? args = methodCall.arguments as Map?;
-          switch (methodCall.method) {
-            case 'write':
-              fakeSecureStorage[args?['key']] = args?['value'];
-              return null;
-            case 'read':
-              return fakeSecureStorage[args?['key']];
-            case 'delete':
-              fakeSecureStorage.remove(args?['key']);
-              return null;
-            default:
-              return null;
-          }
-        });
-    fakeSecureStorage.clear();
-    ApiCore().saveRefreshToken('mock_refresh_token');
+    api = MockApiMedia();
+    ApiMedia.mockInstance = api;
+    stubMediaPages(api, {
+      1: mediaPage([mediaResponse(fileName: 'from-drawer.jpg')]),
+    });
   });
 
   tearDown(() {
-    ApiAccount.mockInstance = null;
+    ApiMedia.mockInstance = null;
   });
 
-  Widget createTestWidget() {
-    return MaterialApp.router(routerConfig: router);
-  }
-
-  testWidgets('Navigation from home screen to others', (
-    WidgetTester tester,
+  testWidgets('Drawer opens the media list and loads its mocked content', (
+    tester,
   ) async {
-    await tester.pumpWidget(createTestWidget());
-    router.go('/');
-    await tester.pumpAndSettle();
+    final testRouter = createMediaRouter(initialLocation: '/');
+    addTearDown(testRouter.dispose);
 
-    // Should be on home screen
-    expect(find.text(applicationName), findsExactly(2));
-
-    // home screen
-    router.go('/');
+    await tester.pumpWidget(MaterialApp.router(routerConfig: testRouter));
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
-    expect(find.text('Strona główna'), findsOneWidget);
+    expect(find.byType(AppDrawer), findsOneWidget);
+    await tester.tap(find.text('Twoje media'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('from-drawer.jpg'), findsOneWidget);
+    verify(
+      () => api.getPagedMedia(
+        page: 1,
+        pageSize: 10,
+        filter: any(named: 'filter'),
+      ),
+    ).called(1);
+  });
+
+  testWidgets('Drawer can navigate back to the home screen', (tester) async {
+    final testRouter = createMediaRouter(initialLocation: '/media/contents');
+    addTearDown(testRouter.dispose);
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: testRouter));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    expect(find.byType(AppDrawer), findsOneWidget);
     await tester.tap(find.text('Strona główna'));
     await tester.pumpAndSettle();
-    expect(find.text(applicationName), findsExactly(2));
 
-    // // detector screen
-    // router.go('/');
-    // await tester.pumpAndSettle();
-    // await tester.tap(find.byIcon(Icons.menu));
-    // await tester.pumpAndSettle();
-    // expect(find.text('Odczyt na żywo'), findsOneWidget);
-    // await tester.tap(find.text('Odczyt na żywo'));
-    // await tester.pump(const Duration(milliseconds: 30000));
-    // expect(find.text('Brak detekcji'), findsWidgets);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 }

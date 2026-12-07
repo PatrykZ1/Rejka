@@ -24,6 +24,32 @@ for master version of application (working with azure db) run:
 flutter build apk --release -t lib/main_release.dart
 ```
 
+### Map location picker and licensing
+
+The media editor uses `flutter_map` (BSD-3-Clause) and `latlong2` (Apache-2.0).
+The OSM map attribution shown on the map links to the OpenStreetMap copyright
+page; map data is licensed under ODbL 1.0. Use the map's info button to open the
+Flutter license page for bundled third-party notices.
+
+The tile layer uses the public OpenStreetMap tile server. `flutter_map` 8.2+
+enables tile caching by default, and this app sets an identifying User-Agent.
+Do not add bulk tile prefetch or offline downloads. Review the
+[OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
+before changing the provider or deploying the app publicly.
+
+### Integration tests
+
+To run frontend and backend integration tests change directory to root project's directory and run these commands:
+```
+docker compose -p rejka-it -f docker-compose.integration.yml build
+docker compose -p rejka-it -f docker-compose.integration.yml run --rm flutter-tests 
+docker compose -p rejka-it -f docker-compose.integration.yml down -v
+```
+Or in one line:
+```
+docker compose -p rejka-it -f docker-compose.integration.yml build && docker compose -p rejka-it -f docker-compose.integration.yml run --rm flutter-tests && docker compose -p rejka-it -f docker-compose.integration.yml down -v
+```
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

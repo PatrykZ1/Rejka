@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:boundingbox/api/models/request/refresh_request.dart';
 import 'package:boundingbox/app/navigation_service.dart';
 import 'package:boundingbox/constants.dart';
@@ -15,8 +17,8 @@ class ApiCore {
     _dio = Dio(
       BaseOptions(
         baseUrl: backendUrl + apiUrl,
-        connectTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 10),
+        connectTimeout: const Duration(seconds: 120),
+        receiveTimeout: const Duration(seconds: 120),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -34,10 +36,17 @@ class ApiCore {
           return handler.next(options);
         },
         // If unauthorized then try to refresh JWT token
-        onResponse: (response, handler) async {
-          if (response.statusCode == 401) {
+        onError: (e, handler) async {
+          final request = e.requestOptions;
+          if (request.extra['retried'] == true) {
+            handler.next(e);
+          }
+          if (e.response?.statusCode == 401) {
             try {
+              request.extra['retried'] = true;
               await refresh();
+              final response = await _dio.fetch(request);
+              handler.resolve(response);
             } catch (e) {
               // If refresh unsuccessful then reroute to login screen
               final context = NavigationService.navigatorKey.currentContext;
@@ -47,7 +56,7 @@ class ApiCore {
             }
           }
 
-          handler.next(response);
+          handler.next(e);
         },
       ),
     );
@@ -82,6 +91,40 @@ class ApiCore {
       await saveToken(key: _refreshTokenKey, token: token);
   Future<String?> getRefreshToken() async =>
       await getToken(key: _refreshTokenKey);
+  Future<String?> getAccessToken() async =>
+      await getToken(key: _accessTokenKey);
+
+  Future<bool> isAdmin() async {
+    final token = await getAccessToken();
+    if (token == null) return false;
+
+    final parts = token.split('.');
+    if (parts.length != 3) return false;
+
+    try {
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
+      if (payload is! Map<String, dynamic>) return false;
+      final roles = [
+        payload['role'],
+        payload['roles'],
+        payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'],
+      ];
+      return roles.any((value) {
+        if (value is String) return value.toUpperCase() == 'ADMIN';
+        if (value is List) {
+          return value.any(
+            (role) => role is String && role.toUpperCase() == 'ADMIN',
+          );
+        }
+        return false;
+      });
+    } on FormatException {
+      return false;
+    }
+  }
+
   Future<void> removeTokens() async {
     await removeToken(key: _accessTokenKey);
     await removeToken(key: _refreshTokenKey);
@@ -90,9 +133,14 @@ class ApiCore {
   Future<Response> get(
     String path, {
     Map<String, dynamic>? queryParameters,
+    Options? options,
   }) async {
     try {
-      return await _dio.get(path, queryParameters: queryParameters);
+      return await _dio.get(
+        path,
+        queryParameters: queryParameters,
+        options: options,
+      );
     } on DioException catch (e) {
       if (e.type == DioExceptionType.badResponse) {
         rethrow;
@@ -116,7 +164,7 @@ class ApiCore {
       if (e.type == DioExceptionType.badResponse) {
         rethrow;
       }
-      throw ApiResponseException('Błąd połączenia z serwerem');
+      throw ApiResponseException('Błąd połączenia z serwerem.');
     }
   }
 
@@ -162,14 +210,14 @@ class ApiCore {
     try {
       final token = await getToken(key: _refreshTokenKey);
       if (token == null || token.isEmpty) {
-        return;
+        throw Exception('Brak tokenu.');
       }
 
       final request = RefreshRequest(refreshToken: token);
       final response = await post('/account/refresh', data: request);
       final tokenResponse = LoginResponse.fromJson(response.data);
-      saveAccessToken(tokenResponse.accessToken);
-      saveRefreshToken(tokenResponse.refreshToken);
+      await saveAccessToken(tokenResponse.accessToken);
+      await saveRefreshToken(tokenResponse.refreshToken);
       return;
     } on DioException catch (e) {
       switch (e.response?.statusCode) {
@@ -187,11 +235,10 @@ class ApiCore {
           }
       }
     } catch (e) {
-      throw ApiResponseException('Nieznany błąd odświeżenia tokenu.');
+      // If error occurred then clear user tokens
+      await removeToken(key: _accessTokenKey);
+      await removeToken(key: _refreshTokenKey);
+      rethrow;
     }
-
-    // If error occurred then clear user tokens
-    await removeToken(key: _accessTokenKey);
-    await removeToken(key: _refreshTokenKey);
   }
 }

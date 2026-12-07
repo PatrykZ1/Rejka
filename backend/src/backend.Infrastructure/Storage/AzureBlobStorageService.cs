@@ -1,6 +1,7 @@
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Azure.Storage.Sas;
+using Azure;
 using backend.Application.Interfaces.Storage;
 using Microsoft.Extensions.Options;
 
@@ -51,7 +52,7 @@ public sealed class AzureBlobStorageService : IBlobStorageService
         }
 
         await blobClient.UploadAsync(content, uploadOptions, cancellationToken);
-        return blobClient.Uri.ToString();
+        return ToPublicEndpoint(blobClient.Uri).ToString();
     }
 
     public string GenerateSasUri(string blobName, TimeSpan validFor)
@@ -71,10 +72,39 @@ public sealed class AzureBlobStorageService : IBlobStorageService
             };
             sasBuilder.SetPermissions(BlobSasPermissions.Read);
 
-            return blobClient.GenerateSasUri(sasBuilder).ToString();
+            return ToPublicEndpoint(blobClient.GenerateSasUri(sasBuilder)).ToString();
         }
 
-        return blobClient.Uri.ToString();
+        return ToPublicEndpoint(blobClient.Uri).ToString();
+    }
+
+    public async Task<Stream> DownloadBlobAsync(
+        string blobName,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(blobName);
+
+        var blobClient = _containerClient.GetBlobClient(blobName);
+        var response = await blobClient.DownloadStreamingAsync(cancellationToken: cancellationToken);
+        return response.Value.Content;
+    }
+
+    public async Task<long?> GetBlobSizeAsync(
+        string blobName,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(blobName);
+
+        var blobClient = _containerClient.GetBlobClient(blobName);
+        try
+        {
+            var response = await blobClient.GetPropertiesAsync(cancellationToken: cancellationToken);
+            return response.Value.ContentLength;
+        }
+        catch (RequestFailedException exception) when (exception.Status == 404)
+        {
+            return null;
+        }
     }
 
     public async Task DeleteBlobAsync(string blobName, CancellationToken cancellationToken = default)
@@ -83,5 +113,29 @@ public sealed class AzureBlobStorageService : IBlobStorageService
 
         var blobClient = _containerClient.GetBlobClient(blobName);
         await blobClient.DeleteIfExistsAsync(DeleteSnapshotsOption.IncludeSnapshots, cancellationToken: cancellationToken);
+    }
+
+    private Uri ToPublicEndpoint(Uri blobUri)
+    {
+        if (string.IsNullOrWhiteSpace(_options.PublicEndpoint))
+        {
+            return blobUri;
+        }
+
+        if (!Uri.TryCreate(_options.PublicEndpoint, UriKind.Absolute, out var publicEndpoint)
+            || publicEndpoint.AbsolutePath != "/"
+            || !string.IsNullOrEmpty(publicEndpoint.Query)
+            || !string.IsNullOrEmpty(publicEndpoint.Fragment))
+        {
+            throw new InvalidOperationException("BlobStorage:PublicEndpoint must be an absolute endpoint URL without a path or query.");
+        }
+
+        var uriBuilder = new UriBuilder(blobUri)
+        {
+            Scheme = publicEndpoint.Scheme,
+            Host = publicEndpoint.Host,
+            Port = publicEndpoint.IsDefaultPort ? -1 : publicEndpoint.Port
+        };
+        return uriBuilder.Uri;
     }
 }

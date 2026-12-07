@@ -13,8 +13,7 @@ public sealed class DatabaseInitializer(IOptions<DatabaseOptions> options, ILogg
     {
         if (string.IsNullOrWhiteSpace(_options.ConnectionString))
         {
-            _logger.LogWarning("Connection string is empty. Skipping database initialization.");
-            return;
+            throw new InvalidOperationException("The database connection string is not configured.");
         }
 
         var builder = new SqlConnectionStringBuilder(_options.ConnectionString);
@@ -61,12 +60,9 @@ public sealed class DatabaseInitializer(IOptions<DatabaseOptions> options, ILogg
         if (!connected)
         {
             _logger.LogError("Could not connect to SQL Server after {MaxRetries} attempts.", maxRetries);
-            return;
+            throw new InvalidOperationException(
+                $"Could not connect to database '{targetDatabase}' after {maxRetries} attempts.");
         }
-
-        // Now connect to target database and create tables
-        await using var targetConnection = new SqlConnection(_options.ConnectionString);
-        await targetConnection.OpenAsync(cancellationToken);
 
         const string schemaSql = """
             -- 1. User
@@ -108,10 +104,37 @@ public sealed class DatabaseInitializer(IOptions<DatabaseOptions> options, ILogg
                     [Status] NVARCHAR(32) NOT NULL,
                     [MediaUrl] NVARCHAR(2048),
                     [FileName] NVARCHAR(255) NOT NULL,
+                    [SizeBytes] BIGINT NULL,
                     PRIMARY KEY([Id]),
                     CONSTRAINT FK_Media_User FOREIGN KEY([UserId]) REFERENCES [User]([Id]) ON DELETE NO ACTION ON UPDATE NO ACTION,
                     CONSTRAINT FK_Media_Geography FOREIGN KEY([LocationId]) REFERENCES [Geography]([Id]) ON DELETE NO ACTION ON UPDATE NO ACTION
                 );
+            END;
+
+            IF COL_LENGTH('dbo.Media', 'SizeBytes') IS NULL
+            BEGIN
+                ALTER TABLE [Media] ADD [SizeBytes] BIGINT NULL;
+            END;
+
+            -- 3a. MediaAnalysisJobs
+            IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'MediaAnalysisJobs')
+            BEGIN
+                CREATE TABLE [MediaAnalysisJobs] (
+                    [MediaId] INTEGER NOT NULL,
+                    [Status] NVARCHAR(16) NOT NULL,
+                    [AttemptCount] INTEGER NOT NULL CONSTRAINT DF_MediaAnalysisJobs_AttemptCount DEFAULT (0),
+                    [CreatedAt] DATETIME2 NOT NULL,
+                    [UpdatedAt] DATETIME2 NOT NULL,
+                    [LastErrorCode] NVARCHAR(64),
+                    PRIMARY KEY([MediaId]),
+                    CONSTRAINT FK_MediaAnalysisJobs_Media FOREIGN KEY([MediaId]) REFERENCES [Media]([Id]) ON DELETE NO ACTION ON UPDATE NO ACTION
+                );
+            END;
+
+            IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'IX_MediaAnalysisJobs_Status_CreatedAt')
+            BEGIN
+                CREATE INDEX IX_MediaAnalysisJobs_Status_CreatedAt
+                ON [MediaAnalysisJobs] ([Status], [CreatedAt], [MediaId]);
             END;
 
             -- 4. Registration
@@ -180,10 +203,30 @@ public sealed class DatabaseInitializer(IOptions<DatabaseOptions> options, ILogg
             END;
             """;
 
-        using var schemaCmd = targetConnection.CreateCommand();
-        schemaCmd.CommandText = schemaSql;
-        await schemaCmd.ExecuteNonQueryAsync(cancellationToken);
+        for (var attempt = 1; attempt <= maxRetries; attempt++)
+        {
+            try
+            {
+                await using var targetConnection = new SqlConnection(_options.ConnectionString);
+                await targetConnection.OpenAsync(cancellationToken);
 
-        _logger.LogInformation("Database tables verified/created successfully.");
+                using var schemaCmd = targetConnection.CreateCommand();
+                schemaCmd.CommandText = schemaSql;
+                await schemaCmd.ExecuteNonQueryAsync(cancellationToken);
+
+                _logger.LogInformation("Database tables verified/created successfully.");
+                return;
+            }
+            catch (Exception exception) when (attempt < maxRetries)
+            {
+                _logger.LogWarning(
+                    exception,
+                    "Database '{DatabaseName}' is not ready yet (attempt {Attempt}/{MaxRetries}). Retrying schema initialization...",
+                    targetDatabase,
+                    attempt,
+                    maxRetries);
+                await Task.Delay(retryDelay, cancellationToken);
+            }
+        }
     }
 }

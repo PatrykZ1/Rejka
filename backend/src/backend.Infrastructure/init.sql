@@ -49,10 +49,17 @@ BEGIN
         [Status] NVARCHAR(32) NOT NULL,
         [MediaUrl] NVARCHAR(2048),
         [FileName] NVARCHAR(255) NOT NULL,
+        [SizeBytes] BIGINT NULL,
         PRIMARY KEY([Id]),
         CONSTRAINT FK_Media_User FOREIGN KEY([UserId]) REFERENCES [User]([Id]) ON DELETE NO ACTION ON UPDATE NO ACTION,
         CONSTRAINT FK_Media_Geography FOREIGN KEY([LocationId]) REFERENCES [Geography]([Id]) ON DELETE NO ACTION ON UPDATE NO ACTION
     );
+END
+GO
+
+IF COL_LENGTH('dbo.Media', 'SizeBytes') IS NULL
+BEGIN
+    ALTER TABLE [Media] ADD [SizeBytes] BIGINT NULL;
 END
 GO
 

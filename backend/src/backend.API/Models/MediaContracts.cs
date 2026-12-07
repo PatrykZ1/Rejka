@@ -18,7 +18,8 @@ public sealed record MediaItemResponse(
     string? UploadedAt,
     string Comment,
     IReadOnlyList<string> Registrations,
-    IReadOnlyList<RegistrationRatingResponse> Ratings);
+    IReadOnlyList<RegistrationRatingResponse> Ratings,
+    string AnalysisStatus);
 
 public sealed class UploadMediaRequest
 {
@@ -33,3 +34,24 @@ public sealed class UploadMediaRequest
 
     public string? Comment { get; set; }
 }
+
+public sealed class UpdateMediaRequest
+{
+    public string? FileName { get; set; }
+    public decimal? Latitude { get; set; }
+    public decimal? Longitude { get; set; }
+    public DateTimeOffset? RecordedAt { get; set; }
+    public string? Comment { get; set; }
+    public IReadOnlyList<RegistrationRatingRequest>? Ratings { get; set; }
+    public IReadOnlyList<string>? RemovedRegistrations { get; set; }
+}
+
+public sealed record RegistrationRatingRequest(
+    string Registration,
+    int Rating);
+
+public sealed record PagedMediaResponse(
+    IReadOnlyList<MediaItemResponse> Items,
+    int TotalCount,
+    int CurrentPage,
+    int TotalPages);

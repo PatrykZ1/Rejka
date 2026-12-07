@@ -1,8 +1,9 @@
-using backend.Application.Interfaces.Analysis;
 using backend.Application.Interfaces.Media;
 using backend.Application.Interfaces.Storage;
+using backend.Application.Interfaces.Analysis;
 using backend.Domain.Locations;
 using backend.Domain.Media;
+using System.Buffers.Binary;
 using Microsoft.Extensions.Logging;
 
 namespace backend.Application.Features.Media;
@@ -12,7 +13,8 @@ public enum UploadMediaStatus
     Success,
     InvalidInput,
     UnsupportedMediaType,
-    StorageFailure
+    StorageFailure,
+    QuotaExceeded
 }
 
 public sealed record UploadMediaCommand(
@@ -35,20 +37,20 @@ public sealed class UploadMedia
 {
     private readonly IBlobStorageService _blobStorageService;
     private readonly IMediaRepository _mediaRepository;
-    private readonly IMediaAnalysisQueue _analysisQueue;
+    private readonly IVideoDurationReader _videoDurationReader;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<UploadMedia> _logger;
 
     public UploadMedia(
         IBlobStorageService blobStorageService,
         IMediaRepository mediaRepository,
-        IMediaAnalysisQueue analysisQueue,
+        IVideoDurationReader videoDurationReader,
         TimeProvider timeProvider,
         ILogger<UploadMedia> logger)
     {
         _blobStorageService = blobStorageService;
         _mediaRepository = mediaRepository;
-        _analysisQueue = analysisQueue;
+        _videoDurationReader = videoDurationReader;
         _timeProvider = timeProvider;
         _logger = logger;
     }
@@ -69,6 +71,11 @@ public sealed class UploadMedia
             return new UploadMediaResult(UploadMediaStatus.InvalidInput, ErrorMessage: "Plik jest wymagany i nie może być pusty.");
         }
 
+        if (command.FileStream.Length > MediaUploadLimits.MaxFileSizeBytes)
+        {
+            return new UploadMediaResult(UploadMediaStatus.InvalidInput, ErrorMessage: "Maksymalny rozmiar pliku to 400 MB.");
+        }
+
         if (command.Latitude.HasValue != command.Longitude.HasValue
             || command.Latitude is < -90m or > 90m
             || command.Longitude is < -180m or > 180m)
@@ -78,9 +85,37 @@ public sealed class UploadMedia
 
         var normalizedContentType = GetNormalizedContentType(command.FileName, command.ContentType);
         if (normalizedContentType is null
-            || !await HasValidImageSignatureAsync(command.FileStream, normalizedContentType, cancellationToken))
+            || !await HasValidMediaSignatureAsync(command.FileStream, normalizedContentType, cancellationToken))
         {
-            return new UploadMediaResult(UploadMediaStatus.UnsupportedMediaType, ErrorMessage: "Nieobsługiwany format pliku. Dozwolone formaty to JPG oraz PNG.");
+            return new UploadMediaResult(UploadMediaStatus.UnsupportedMediaType, ErrorMessage: "Nieobsługiwany format pliku. Dozwolone formaty to JPG, PNG, MP4 oraz MOV.");
+        }
+
+        var currentUsageBytes = await GetUserStorageUsageAsync(command.UserId, cancellationToken);
+        var fileSizeBytes = command.FileStream.Length;
+        if (fileSizeBytes > MediaUploadLimits.MaxUserStorageBytes - currentUsageBytes)
+        {
+            return new UploadMediaResult(
+                UploadMediaStatus.QuotaExceeded,
+                ErrorMessage: "Przekroczono limit całkowitego miejsca na media (5 GB).");
+        }
+
+        if (normalizedContentType is "video/mp4" or "video/quicktime")
+        {
+            TimeSpan duration;
+            try
+            {
+                duration = await _videoDurationReader.ReadDurationAsync(command.FileStream, cancellationToken);
+            }
+            catch (InvalidDataException ex)
+            {
+                _logger.LogInformation(ex, "Uploaded video has invalid or unreadable duration metadata.");
+                return new UploadMediaResult(UploadMediaStatus.UnsupportedMediaType, ErrorMessage: "Nie można odczytać długości nagrania.");
+            }
+
+            if (duration > MediaUploadLimits.MaxVideoDuration)
+            {
+                return new UploadMediaResult(UploadMediaStatus.InvalidInput, ErrorMessage: "Maksymalna długość nagrania to 5 minut.");
+            }
         }
 
         var safeFileName = Path.GetFileName(command.FileName);
@@ -136,7 +171,25 @@ public sealed class UploadMedia
         int mediaId;
         try
         {
-            mediaId = await _mediaRepository.AddWithActivityRecordAsync(media, "UPLOAD", now, cancellationToken);
+            var analyzeMedia = normalizedContentType is "image/jpeg"
+                or "image/png"
+                or "video/mp4"
+                or "video/quicktime";
+            mediaId = await _mediaRepository.AddWithActivityRecordAsync(
+                media,
+                "UPLOAD",
+                now,
+                fileSizeBytes,
+                enqueueMediaAnalysis: analyzeMedia,
+                cancellationToken);
+        }
+        catch (MediaStorageLimitExceededException ex)
+        {
+            _logger.LogInformation(ex, "User {UserId} reached the media storage limit during upload.", command.UserId);
+            await DeleteBlobAfterFailureAsync(blobName, ex);
+            return new UploadMediaResult(
+                UploadMediaStatus.QuotaExceeded,
+                ErrorMessage: "Przekroczono limit całkowitego miejsca na media (5 GB).");
         }
         catch (Exception ex)
         {
@@ -146,10 +199,26 @@ public sealed class UploadMedia
         }
 
         media.SetId(mediaId);
-
-        await _analysisQueue.EnqueueAnalysisAsync(mediaId, cancellationToken);
+        if (normalizedContentType is "image/jpeg" or "image/png" or "video/mp4" or "video/quicktime")
+        {
+            media.SetAnalysisStatus(Domain.Media.MediaAnalysisStatus.Pending);
+        }
 
         return new UploadMediaResult(UploadMediaStatus.Success, Media: media, SasUrl: sasUrl);
+    }
+
+    private async Task<long> GetUserStorageUsageAsync(int userId, CancellationToken cancellationToken)
+    {
+        var mediaWithoutSize = await _mediaRepository.GetMediaWithoutSizeAsync(userId, cancellationToken);
+        foreach (var media in mediaWithoutSize)
+        {
+            var sizeBytes = media.BlobName is null
+                ? 0
+                : await _blobStorageService.GetBlobSizeAsync(media.BlobName, cancellationToken) ?? 0;
+            await _mediaRepository.SetMediaSizeAsync(media.MediaId, sizeBytes, cancellationToken);
+        }
+
+        return await _mediaRepository.GetStorageUsageByUserAsync(userId, cancellationToken);
     }
 
     private async Task DeleteBlobAfterFailureAsync(string blobName, Exception operationException)
@@ -182,10 +251,22 @@ public sealed class UploadMedia
             return "image/png";
         }
 
+        if (extension.Equals(".mp4", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(contentType, "video/mp4", StringComparison.OrdinalIgnoreCase))
+        {
+            return "video/mp4";
+        }
+
+        if (extension.Equals(".mov", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(contentType, "video/quicktime", StringComparison.OrdinalIgnoreCase))
+        {
+            return "video/quicktime";
+        }
+
         return null;
     }
 
-    private static async Task<bool> HasValidImageSignatureAsync(
+    private static async Task<bool> HasValidMediaSignatureAsync(
         Stream stream,
         string contentType,
         CancellationToken cancellationToken)
@@ -194,7 +275,7 @@ public sealed class UploadMedia
         try
         {
             stream.Position = 0;
-            var header = new byte[8];
+            var header = new byte[16];
             var bytesRead = 0;
             while (bytesRead < header.Length)
             {
@@ -220,10 +301,35 @@ public sealed class UploadMedia
                     && header[7] == 0x0A;
             }
 
-            return bytesRead >= 3
-                && header[0] == 0xFF
-                && header[1] == 0xD8
-                && header[2] == 0xFF;
+            if (contentType == "image/jpeg")
+            {
+                return bytesRead >= 3
+                    && header[0] == 0xFF
+                    && header[1] == 0xD8
+                    && header[2] == 0xFF;
+            }
+
+            if (contentType is "video/mp4" or "video/quicktime")
+            {
+                if (bytesRead < header.Length
+                    || !header.AsSpan(4, 4).SequenceEqual("ftyp"u8))
+                {
+                    return false;
+                }
+
+                var boxSize = BinaryPrimitives.ReadUInt32BigEndian(header.AsSpan(0, 4));
+                if (boxSize < header.Length || boxSize > stream.Length)
+                {
+                    return false;
+                }
+
+                var majorBrand = System.Text.Encoding.ASCII.GetString(header, 8, 4);
+                return contentType == "video/mp4"
+                    ? majorBrand is "isom" or "iso2" or "mp41" or "mp42" or "avc1" or "M4V " or "dash"
+                    : majorBrand == "qt  ";
+            }
+
+            return false;
         }
         finally
         {

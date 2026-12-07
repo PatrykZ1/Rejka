@@ -2,8 +2,10 @@ using backend.Application.Authentication;
 using backend.Application.Features.Accounts;
 using backend.Application.Features.Media;
 using backend.Application.Interfaces.Analysis;
+using backend.Application.Interfaces.Admin;
 using backend.Application.Interfaces.Authentication;
 using backend.Application.Interfaces.Media;
+using backend.Application.Interfaces.Registrations;
 using backend.Application.Interfaces.Storage;
 using backend.Application.Interfaces.Users;
 using backend.Infrastructure.Analysis;
@@ -41,12 +43,17 @@ public static class DependencyInjection
         // Database services
         services.AddSingleton<DatabaseInitializer>();
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IAdminRepository, AdminRepository>();
         services.AddScoped<IRefreshSessionStore, RefreshSessionStore>();
         services.AddScoped<IMediaRepository, MediaRepository>();
+        services.AddScoped<IRegistrationRepository, RegistrationRepository>();
 
         // Storage & Analysis
         services.AddScoped<IBlobStorageService, AzureBlobStorageService>();
-        services.AddSingleton<IMediaAnalysisQueue, MediaAnalysisQueue>();
+        services.AddScoped<IMediaAnalysisRepository, MediaRepository>();
+        services.AddSingleton<IPlateRecognitionService, OnnxPlateRecognitionService>();
+        services.AddSingleton<IVideoFrameExtractor, FfmpegVideoFrameExtractor>();
+        services.AddSingleton<IVideoDurationReader, FfmpegVideoDurationReader>();
 
         // Authentication & hashing
         services.Configure<PasswordHasherOptions>(options =>
