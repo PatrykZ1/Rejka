@@ -28,7 +28,36 @@ void main() {
       expect(find.text('Brak podanej daty.'), findsOneWidget);
       expect(find.text('Brak położenia.'), findsOneWidget);
       expect(find.text('Brak wykrytych rejestracji.'), findsOneWidget);
+      expect(find.byKey(const Key('media-location-map')), findsNothing);
     });
+
+    testWidgets(
+      'media location map is shown read-only when coordinates exist',
+      (tester) async {
+        await open(tester, '/media/contents/42');
+
+        final map = find.byKey(const Key('media-location-map'));
+        await tester.ensureVisible(map);
+        expect(map, findsOneWidget);
+        expect(find.byKey(const Key('media-location-marker')), findsOneWidget);
+        expect(
+          find.text('Lokalizacja przypisana do tego medium.'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Dotknij mapy'), findsNothing);
+
+        final markerBeforeTap = tester.getRect(
+          find.byKey(const Key('media-location-marker')),
+        );
+        await tester.tapAt(tester.getCenter(map) + const Offset(50, -30));
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
+        expect(
+          tester.getRect(find.byKey(const Key('media-location-marker'))),
+          markerBeforeTap,
+        );
+      },
+    );
 
     testWidgets('registration rating or "Brak oceny."', (tester) async {
       stubItem(

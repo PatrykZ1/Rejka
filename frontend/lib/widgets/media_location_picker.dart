@@ -9,11 +9,11 @@ class MediaLocationPicker extends StatefulWidget {
   const MediaLocationPicker({
     super.key,
     required this.location,
-    required this.onLocationSelected,
+    this.onLocationSelected,
   });
 
   final LatLng? location;
-  final ValueChanged<LatLng> onLocationSelected;
+  final ValueChanged<LatLng>? onLocationSelected;
 
   @override
   State<MediaLocationPicker> createState() => _MediaLocationPickerState();
@@ -75,14 +75,17 @@ class _MediaLocationPickerState extends State<MediaLocationPicker> {
   }
 
   void _onMapTap(LatLng point) {
+    final onLocationSelected = widget.onLocationSelected;
+    if (onLocationSelected == null) return;
     _pendingMapSelection = point;
-    widget.onLocationSelected(point);
+    onLocationSelected(point);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final location = widget.location;
+    final canSelectLocation = widget.onLocationSelected != null;
     final selectedPoint = location == null
         ? null
         : LatLng(location.latitude, location.longitude);
@@ -129,7 +132,9 @@ class _MediaLocationPickerState extends State<MediaLocationPicker> {
                           InteractiveFlag.scrollWheelZoom,
                     ),
                     onMapReady: () => _mapReady = true,
-                    onTap: (_, point) => _onMapTap(point),
+                    onTap: canSelectLocation
+                        ? (_, point) => _onMapTap(point)
+                        : null,
                   ),
                   children: [
                     TileLayer(
@@ -213,14 +218,20 @@ class _MediaLocationPickerState extends State<MediaLocationPicker> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
-                  location == null ? Icons.touch_app_outlined : Icons.check,
+                  !canSelectLocation
+                      ? Icons.place_outlined
+                      : location == null
+                      ? Icons.touch_app_outlined
+                      : Icons.check,
                   size: 18,
                   color: theme.colorScheme.primary,
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    location == null
+                    !canSelectLocation
+                        ? 'Lokalizacja przypisana do tego medium.'
+                        : location == null
                         ? 'Dotknij mapy, aby postawić pinezkę. Możesz przesuwać i przybliżać mapę.'
                         : 'Pinezka ustawiona. Współrzędne możesz doprecyzować poniżej.',
                     style: theme.textTheme.bodySmall,
