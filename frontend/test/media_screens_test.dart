@@ -1,5 +1,7 @@
 import 'package:boundingbox/api/api_media.dart';
 import 'package:boundingbox/models/registration_rating.dart';
+import 'package:boundingbox/screens/media_detail_screen.dart';
+import 'package:boundingbox/screens/media_edit_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -120,15 +122,45 @@ void main() {
     await tester.tap(find.text('camera.jpg'));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Edytuj dane pliku'));
+    final detailScroll = find.descendant(
+      of: find.byType(MediaDetailScreen),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Edytuj dane pliku'),
+      500,
+      scrollable: detailScroll,
+    );
     await tester.tap(find.text('Edytuj dane pliku'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).at(0), 'family');
-    await tester.drag(find.byType(ListView), const Offset(0, -500));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, 'New comment');
-    await tester.ensureVisible(find.text('Oceń'));
+    final editList = find.descendant(
+      of: find.byType(MediaEditScreen),
+      matching: find.byType(ListView),
+    );
+    await tester.enterText(field('Nazwa pliku'), 'family');
+    final listBounds = tester.getRect(editList);
+    final scrollStart = Offset(listBounds.left + 4, listBounds.center.dy);
+    for (
+      var attempt = 0;
+      attempt < 8 && field('Komentarz').evaluate().isEmpty;
+      attempt++
+    ) {
+      await tester.dragFrom(scrollStart, const Offset(0, -500));
+      await tester.pumpAndSettle();
+    }
+    expect(field('Komentarz'), findsOneWidget);
+    await tester.ensureVisible(field('Komentarz'));
+    await tester.enterText(field('Komentarz'), 'New comment');
+    for (
+      var attempt = 0;
+      attempt < 8 && find.text('Oceń').evaluate().isEmpty;
+      attempt++
+    ) {
+      await tester.dragFrom(scrollStart, const Offset(0, -500));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Oceń'), findsOneWidget);
     await tester.tap(find.text('Oceń'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
