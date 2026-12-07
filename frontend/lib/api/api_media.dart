@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:boundingbox/api/models/request/media_item_edit_request.dart';
 import 'package:boundingbox/api/models/request/media_upload_request.dart';
 import 'package:boundingbox/api/models/response/media_item_response.dart';
@@ -30,6 +32,7 @@ abstract interface class IApiMedia {
     required List<RegistrationRating> ratings,
   });
   Future<void> deleteMedia(int mediaId);
+  Future<Uint8List> downloadMedia(int mediaId);
 }
 
 class ApiMedia implements IApiMedia {
@@ -209,6 +212,36 @@ class ApiMedia implements IApiMedia {
   Future<void> deleteMedia(int mediaId) async {
     try {
       await _api.delete('$apiUrlMediaContent/$mediaId');
+    } on DioException catch (e) {
+      switch (e.response?.statusCode) {
+        case 401:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 403:
+          {
+            throw ApiResponseException('Brak uprawnień.');
+          }
+        case 404:
+          {
+            throw ApiResponseException('Nie znaleziono pliku.');
+          }
+        default:
+          {
+            throw ApiResponseException('Nieznany błąd.');
+          }
+      }
+    }
+  }
+
+  @override
+  Future<Uint8List> downloadMedia(int mediaId) async {
+    try {
+      final response = await _api.get(
+        '$apiUrlMediaContent/$mediaId/download',
+        options: Options(responseType: ResponseType.bytes),
+      );
+      return Uint8List.fromList(response.data);
     } on DioException catch (e) {
       switch (e.response?.statusCode) {
         case 401:

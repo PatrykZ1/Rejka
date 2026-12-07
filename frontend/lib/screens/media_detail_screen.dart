@@ -4,6 +4,7 @@ import 'package:boundingbox/models/analysis_status.dart';
 import 'package:boundingbox/models/user.dart';
 import 'package:boundingbox/widgets/media_location_picker.dart';
 import 'package:boundingbox/widgets/snackbars.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -106,6 +107,27 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(snackBarError('Błąd usuwania pliku.'));
+      }
+    }
+  }
+
+  Future<void> _downloadMedia(MediaItem item) async {
+    try {
+      final bytes = await _api.downloadMedia(item.id);
+      final path = await FilePicker.saveFile(
+        fileName: item.fileName,
+        bytes: bytes,
+      );
+      if (path != null && mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(snackBarInfo('Zapisano plik.'));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(snackBarError('Błąd pobierania pliku.'));
       }
     }
   }
@@ -233,6 +255,12 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
                             ),
                         icon: Icon(Icons.edit),
                         label: Text('Edytuj dane pliku'),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => _downloadMedia(item),
+                        icon: Icon(Icons.download),
+                        label: Text('Pobierz plik'),
                       ),
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
