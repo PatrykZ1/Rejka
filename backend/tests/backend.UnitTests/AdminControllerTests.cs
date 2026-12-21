@@ -268,6 +268,7 @@ public sealed class AdminControllerTests
             DateTimeOffset? recordedAt,
             decimal? latitude,
             decimal? longitude,
+            IReadOnlyCollection<string>? registrations = null,
             IReadOnlyCollection<MediaRatingUpdate>? ratings = null,
             IReadOnlyCollection<string>? removedRegistrations = null,
             CancellationToken cancellationToken = default) =>

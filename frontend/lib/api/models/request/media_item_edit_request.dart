@@ -11,6 +11,7 @@ class MediaItemEditRequest {
   final DateTime? recordedAt;
   final String? comment;
   final List<String> registrations;
+  final List<String> removedRegistrations;
   final List<RegistrationRatingResponse> ratings;
 
   MediaItemEditRequest({
@@ -20,6 +21,7 @@ class MediaItemEditRequest {
     this.recordedAt,
     this.comment,
     required this.registrations,
+    required this.removedRegistrations,
     required this.ratings,
   });
 

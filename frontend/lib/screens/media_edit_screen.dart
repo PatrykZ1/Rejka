@@ -245,6 +245,9 @@ class _MediaEditScreenState extends State<MediaEditScreen> {
         recordedAt: _recordedAt ?? item.recordedAt,
         comment: _comment.text.trim(),
         registrations: _registrations,
+        removedRegistrations: item.registrations
+            .where((registration) => !_registrations.contains(registration))
+            .toList(),
         ratings: [
           for (final r in _ratings.entries)
             RegistrationRating(registration: r.key, rating: r.value.toInt()),
