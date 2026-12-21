@@ -4,12 +4,14 @@ import 'package:boundingbox/models/location_point.dart';
 import 'package:boundingbox/models/media_filter.dart';
 import 'package:boundingbox/models/media_item.dart';
 import 'package:boundingbox/models/paginated_media_list.dart';
+import 'package:boundingbox/widgets/location_filter.dart';
 import 'package:boundingbox/widgets/media_thumbnail.dart';
 import 'package:flutter/material.dart';
 
 import 'package:boundingbox/api/api_media.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:latlong2/latlong.dart';
 
 class MediaListScreen extends StatefulWidget {
   const MediaListScreen({super.key, required this.admin, this.drawer});
@@ -334,6 +336,19 @@ class _MediaListScreenState extends State<MediaListScreen> {
                         setDialogState(() => recordedTo = picked);
                       }
                     },
+                  ),
+                  const Divider(height: 24),
+                  LocationFilter(
+                    point: locationPoint == null
+                        ? null
+                        : LatLng(locationPoint!.latitude, locationPoint!.longitude),
+                    radiusKm: radiusKm,
+                    onPointChanged: (p) => setDialogState(() {
+                      locationPoint = p == null
+                          ? null
+                          : LocationPoint(latitude: p.latitude, longitude: p.longitude);
+                    }),
+                    onRadiusChanged: (r) => setDialogState(() => radiusKm = r),
                   ),
                 ],
               ),

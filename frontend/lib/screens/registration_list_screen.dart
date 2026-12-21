@@ -6,8 +6,10 @@ import 'package:boundingbox/models/registration_filter.dart';
 import 'package:boundingbox/models/registration_item.dart';
 import 'package:boundingbox/models/registration_rating.dart';
 import 'package:boundingbox/widgets/drawer.dart';
+import 'package:boundingbox/widgets/location_filter.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 
 class RegistrationListScreen extends StatefulWidget {
   const RegistrationListScreen({super.key});
@@ -301,6 +303,19 @@ class _RegistrationListScreenState extends State<RegistrationListScreen> {
                         setDialogState(() => recordedTo = picked);
                       }
                     },
+                  ),
+                  const Divider(height: 24),
+                  LocationFilter(
+                    point: locationPoint == null
+                        ? null
+                        : LatLng(locationPoint!.latitude, locationPoint!.longitude),
+                    radiusKm: radiusKm,
+                    onPointChanged: (p) => setDialogState(() {
+                      locationPoint = p == null
+                          ? null
+                          : LocationPoint(latitude: p.latitude, longitude: p.longitude);
+                    }),
+                    onRadiusChanged: (r) => setDialogState(() => radiusKm = r),
                   ),
                 ],
               ),
