@@ -155,6 +155,7 @@ dynamic callEdit() => api.editMedia(
   recordedAt: any(named: 'recordedAt'),
   comment: any(named: 'comment'),
   registrations: any(named: 'registrations'),
+  removedRegistrations: any(named: 'removedRegistrations'),
   ratings: any(named: 'ratings'),
 );
 

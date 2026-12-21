@@ -789,6 +789,7 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
         DateTimeOffset? recordedAt,
         decimal? latitude,
         decimal? longitude,
+        IReadOnlyCollection<string>? registrations = null,
         IReadOnlyCollection<MediaRatingUpdate>? ratings = null,
         IReadOnlyCollection<string>? removedRegistrations = null,
         CancellationToken cancellationToken = default)
@@ -842,6 +843,16 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
                     cancellationToken);
             }
 
+            if (affected > 0 && registrations is { Count: > 0 })
+            {
+                await SaveRegistrationsInTransactionAsync(
+                    connection,
+                    transaction,
+                    mediaId,
+                    registrations,
+                    cancellationToken);
+            }
+
             if (affected > 0 && ratings is { Count: > 0 })
             {
                 await SaveRatingsInTransactionAsync(
@@ -886,6 +897,40 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
         }
     }
 
+    private static async Task SaveRegistrationsInTransactionAsync(
+        SqlConnection connection,
+        SqlTransaction transaction,
+        int mediaId,
+        IReadOnlyCollection<string> registrations,
+        CancellationToken cancellationToken)
+    {
+        foreach (var registration in registrations)
+        {
+            var registrationId = await GetOrCreateRegistrationIdAsync(
+                connection,
+                transaction,
+                registration,
+                cancellationToken);
+
+            await using var relationCommand = new SqlCommand(
+                """
+                IF NOT EXISTS (
+                    SELECT 1 FROM [Rating] WITH (UPDLOCK, HOLDLOCK)
+                    WHERE [RegistrationId] = @RegistrationId AND [MediaId] = @MediaId
+                )
+                BEGIN
+                    INSERT INTO [Rating] ([RegistrationId], [MediaId], [Rating])
+                    VALUES (@RegistrationId, @MediaId, NULL);
+                END;
+                """,
+                connection,
+                transaction);
+            relationCommand.Parameters.Add(new SqlParameter("@RegistrationId", SqlDbType.Int) { Value = registrationId });
+            relationCommand.Parameters.Add(new SqlParameter("@MediaId", SqlDbType.Int) { Value = mediaId });
+            await relationCommand.ExecuteNonQueryAsync(cancellationToken);
+        }
+    }
+
     private static async Task SaveRatingsInTransactionAsync(
         SqlConnection connection,
         SqlTransaction transaction,
@@ -895,37 +940,11 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
     {
         foreach (var rating in ratings)
         {
-            await using var registrationCommand = new SqlCommand(
-                """
-                SELECT [Id]
-                FROM [Registration] WITH (UPDLOCK, HOLDLOCK)
-                WHERE [Number] = @Number;
-                """,
+            var registrationId = await GetOrCreateRegistrationIdAsync(
                 connection,
-                transaction);
-            registrationCommand.Parameters.Add(
-                new SqlParameter("@Number", SqlDbType.NVarChar, 16) { Value = rating.RegistrationNumber });
-            var registrationIdValue = await registrationCommand.ExecuteScalarAsync(cancellationToken);
-            int registrationId;
-            if (registrationIdValue is int existingId)
-            {
-                registrationId = existingId;
-            }
-            else
-            {
-                await using var insertRegistrationCommand = new SqlCommand(
-                    """
-                    INSERT INTO [Registration] ([Number])
-                    VALUES (@Number);
-                    SELECT CAST(SCOPE_IDENTITY() AS INT);
-                    """,
-                    connection,
-                    transaction);
-                insertRegistrationCommand.Parameters.Add(
-                    new SqlParameter("@Number", SqlDbType.NVarChar, 16) { Value = rating.RegistrationNumber });
-                registrationId = Convert.ToInt32(
-                    await insertRegistrationCommand.ExecuteScalarAsync(cancellationToken));
-            }
+                transaction,
+                rating.RegistrationNumber,
+                cancellationToken);
 
             await using var ratingCommand = new SqlCommand(
                 """
@@ -950,6 +969,42 @@ public sealed class MediaRepository : IMediaRepository, IMediaAnalysisRepository
             ratingCommand.Parameters.Add(new SqlParameter("@Rating", SqlDbType.Int) { Value = rating.Rating });
             await ratingCommand.ExecuteNonQueryAsync(cancellationToken);
         }
+    }
+
+    private static async Task<int> GetOrCreateRegistrationIdAsync(
+        SqlConnection connection,
+        SqlTransaction transaction,
+        string registration,
+        CancellationToken cancellationToken)
+    {
+        await using var registrationCommand = new SqlCommand(
+            """
+            SELECT [Id]
+            FROM [Registration] WITH (UPDLOCK, HOLDLOCK)
+            WHERE [Number] = @Number;
+            """,
+            connection,
+            transaction);
+        registrationCommand.Parameters.Add(
+            new SqlParameter("@Number", SqlDbType.NVarChar, 16) { Value = registration });
+        var registrationIdValue = await registrationCommand.ExecuteScalarAsync(cancellationToken);
+        if (registrationIdValue is int existingId)
+        {
+            return existingId;
+        }
+
+        await using var insertRegistrationCommand = new SqlCommand(
+            """
+            INSERT INTO [Registration] ([Number])
+            VALUES (@Number);
+            SELECT CAST(SCOPE_IDENTITY() AS INT);
+            """,
+            connection,
+            transaction);
+        insertRegistrationCommand.Parameters.Add(
+            new SqlParameter("@Number", SqlDbType.NVarChar, 16) { Value = registration });
+        return Convert.ToInt32(
+            await insertRegistrationCommand.ExecuteScalarAsync(cancellationToken));
     }
 
     public async Task<bool> DeleteAsync(

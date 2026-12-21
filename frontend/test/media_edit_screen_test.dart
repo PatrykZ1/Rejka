@@ -38,6 +38,7 @@ void main() {
       expect(editArgs[#fileName], 'my.photo.jpg');
       expect(editArgs[#comment], 'Original comment');
       expect(editArgs[#registrations], ['BIA1234']);
+      expect(editArgs[#removedRegistrations], isEmpty);
       expect(editArgs[#ratings], isEmpty);
     });
 
@@ -222,6 +223,19 @@ void main() {
       expect(editArgs[#registrations], ['BIA1234', 'WA12345']);
     });
 
+    testWidgets('new registration without a rating is sent to save', (
+      tester,
+    ) async {
+      stubEdit();
+      await open(tester, '/media/edit/42');
+      await addPlate(tester, 'wa12345');
+      await tapText(tester, 'Zapisz zmiany');
+
+      expect(editArgs[#registrations], ['BIA1234', 'WA12345']);
+      expect(editArgs[#removedRegistrations], isEmpty);
+      expect(editArgs[#ratings], isEmpty);
+    });
+
     for (final plate in ['ABC', 'QA12345', 'WA00000', 'WA1234B']) {
       testWidgets('invalid number $plate is rejected', (tester) async {
         await open(tester, '/media/edit/42');
@@ -286,6 +300,7 @@ void main() {
 
       await tapText(tester, 'Zapisz zmiany');
       expect(editArgs[#registrations], isEmpty);
+      expect(editArgs[#removedRegistrations], ['BIA1234']);
       expect(editArgs[#ratings], isEmpty);
     });
   });
@@ -435,6 +450,7 @@ void main() {
         recordedAt: any(named: 'recordedAt'),
         comment: any(named: 'comment'),
         registrations: any(named: 'registrations'),
+        removedRegistrations: any(named: 'removedRegistrations'),
         ratings: any(named: 'ratings'),
       ),
     ).thenAnswer((invocation) async {
@@ -480,6 +496,7 @@ void main() {
         recordedAt: any(named: 'recordedAt'),
         comment: any(named: 'comment'),
         registrations: any(named: 'registrations'),
+        removedRegistrations: any(named: 'removedRegistrations'),
         ratings: any(named: 'ratings'),
       ),
     ).called(1);

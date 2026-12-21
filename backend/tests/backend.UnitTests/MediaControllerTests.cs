@@ -140,6 +140,35 @@ public sealed class MediaControllerTests
     }
 
     [Fact]
+    public async Task UpdateContentItem_NormalizesAndPassesRegistrationsWithoutRatings()
+    {
+        var repository = new FakeMediaRepository
+        {
+            Media = new FileImage(
+                7,
+                "clip.png",
+                42,
+                null,
+                DateTimeOffset.UtcNow,
+                null,
+                string.Empty,
+                FileState.Active,
+                null,
+                null),
+            UpdateResult = true
+        };
+        var controller = CreateController(repository, userId: 42);
+
+        var result = await controller.UpdateContentItem(
+            7,
+            new UpdateMediaRequest { Registrations = [" bia1234 "] },
+            CancellationToken.None);
+
+        Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(["BIA1234"], repository.Registrations);
+    }
+
+    [Fact]
     public async Task UpdateContentItem_RejectsDuplicateRemovedRegistrations()
     {
         var repository = new FakeMediaRepository();
@@ -210,6 +239,7 @@ public sealed class MediaControllerTests
         public MediaSearchPage SearchResult { get; init; } = new([], 0);
         public MediaFile? Media { get; init; }
         public bool UpdateResult { get; init; }
+        public IReadOnlyCollection<string>? Registrations { get; private set; }
         public IReadOnlyCollection<string>? RemovedRegistrations { get; private set; }
         public int? UserId { get; private set; }
         public MediaSearchQuery? Query { get; private set; }
@@ -272,10 +302,12 @@ public sealed class MediaControllerTests
             DateTimeOffset? recordedAt,
             decimal? latitude,
             decimal? longitude,
+            IReadOnlyCollection<string>? registrations = null,
             IReadOnlyCollection<MediaRatingUpdate>? ratings = null,
             IReadOnlyCollection<string>? removedRegistrations = null,
             CancellationToken cancellationToken = default)
         {
+            Registrations = registrations;
             RemovedRegistrations = removedRegistrations;
             return Task.FromResult(UpdateResult);
         }

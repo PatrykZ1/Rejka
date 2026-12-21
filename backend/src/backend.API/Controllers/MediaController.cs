@@ -249,9 +249,13 @@ public sealed class MediaController : ControllerBase
         if (request.Latitude.HasValue != request.Longitude.HasValue
             || request.Latitude is < -90m or > 90m
             || request.Longitude is < -180m or > 180m
+            || !HasValidRegistrations(request.Registrations)
             || !HasValidRatings(request.Ratings)
             || !HasValidRemovedRegistrations(request.RemovedRegistrations)
-            || HasConflictingRegistrationUpdates(request.Ratings, request.RemovedRegistrations))
+            || HasConflictingRegistrationUpdates(
+                request.Registrations,
+                request.Ratings,
+                request.RemovedRegistrations))
         {
             return BadRequest(new { message = "Nieprawidłowe metadane lub sprzeczne zmiany tablic rejestracyjnych." });
         }
@@ -275,6 +279,9 @@ public sealed class MediaController : ControllerBase
             request.RecordedAt ?? existing.RecordedAt,
             request.Latitude ?? existing.Location?.Latitude,
             request.Longitude ?? existing.Location?.Longitude,
+            request.Registrations?
+                .Select(registration => registration.Trim().ToUpperInvariant())
+                .ToArray(),
             request.Ratings?
                 .Select(rating => new MediaRatingUpdate(
                     rating.Registration.Trim().ToUpperInvariant(),
@@ -356,6 +363,26 @@ public sealed class MediaController : ControllerBase
         return null;
     }
 
+    private static bool HasValidRegistrations(IReadOnlyList<string>? registrations)
+    {
+        if (registrations is null)
+        {
+            return true;
+        }
+
+        var uniqueRegistrations = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var registration in registrations)
+        {
+            if (!IsValidRegistration(registration)
+                || !uniqueRegistrations.Add(registration.Trim().ToUpperInvariant()))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private static bool HasValidRatings(IReadOnlyList<RegistrationRatingRequest>? ratings)
     {
         if (ratings is null)
@@ -402,19 +429,22 @@ public sealed class MediaController : ControllerBase
     }
 
     private static bool HasConflictingRegistrationUpdates(
+        IReadOnlyList<string>? registrations,
         IReadOnlyList<RegistrationRatingRequest>? ratings,
         IReadOnlyList<string>? removedRegistrations)
     {
-        if (ratings is null || removedRegistrations is null)
+        if (removedRegistrations is null)
         {
             return false;
         }
 
-        var ratingRegistrations = ratings
-            .Select(rating => rating.Registration.Trim().ToUpperInvariant())
+        var updatedRegistrations = (registrations ?? Array.Empty<string>())
+            .Concat(
+                (ratings ?? Array.Empty<RegistrationRatingRequest>())
+                    .Select(rating => rating.Registration.Trim().ToUpperInvariant()))
             .ToHashSet(StringComparer.Ordinal);
         return removedRegistrations.Any(registration =>
-            ratingRegistrations.Contains(registration.Trim().ToUpperInvariant()));
+            updatedRegistrations.Contains(registration.Trim().ToUpperInvariant()));
     }
 
     private static bool IsValidRegistration(string? registration)

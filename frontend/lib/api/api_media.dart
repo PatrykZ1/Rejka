@@ -29,6 +29,7 @@ abstract interface class IApiMedia {
     DateTime? recordedAt,
     String? comment,
     required List<String> registrations,
+    required List<String> removedRegistrations,
     required List<RegistrationRating> ratings,
   });
   Future<void> deleteMedia(int mediaId);
@@ -161,6 +162,7 @@ class ApiMedia implements IApiMedia {
     DateTime? recordedAt,
     String? comment,
     required List<String> registrations,
+    required List<String> removedRegistrations,
     required List<RegistrationRating> ratings,
   }) async {
     try {
@@ -171,6 +173,7 @@ class ApiMedia implements IApiMedia {
         recordedAt: recordedAt,
         comment: comment,
         registrations: registrations,
+        removedRegistrations: removedRegistrations,
         ratings: [
           for (var r in ratings)
             RegistrationRatingResponse(

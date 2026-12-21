@@ -207,6 +207,7 @@ public sealed class RejkaApiIntegrationTests
                     recordedAt,
                     latitude = 40.7128m,
                     longitude = -74.0060m,
+                    registrations = new[] { "bia1234", "kr9876a", "unrated1" },
                     ratings = new[]
                     {
                         new { registration = "bia1234", rating = 7 },
@@ -222,19 +223,23 @@ public sealed class RejkaApiIntegrationTests
             Assert.Equal(40.7128m, updated.Latitude);
             Assert.Equal(-74.0060m, updated.Longitude);
             Assert.Equal(recordedAt, DateTimeOffset.Parse(updated.RecordedAt!, CultureInfo.InvariantCulture));
-            Assert.Equal(new[] { "BIA1234", "KR9876A" }, updated.Registrations);
+            Assert.Equal(new[] { "BIA1234", "KR9876A", "UNRATED1" }, updated.Registrations);
             Assert.Equal(
                 new[] { new RatingResponse("BIA1234", 7), new RatingResponse("KR9876A", 9) },
                 updated.Ratings);
 
             using var removalResponse = await client.PatchAsJsonAsync(
                 $"media/content/{uploaded.Media.Id}",
-                new { removedRegistrations = new[] { "bia1234" } });
+                new
+                {
+                    registrations = new[] { "kr9876a", "unrated1" },
+                    removedRegistrations = new[] { "bia1234" }
+                });
             Assert.Equal(HttpStatusCode.OK, removalResponse.StatusCode);
 
             var afterRemoval = await removalResponse.Content.ReadFromJsonAsync<MediaResponse>(JsonOptions);
             Assert.NotNull(afterRemoval);
-            Assert.Equal(new[] { "KR9876A" }, afterRemoval.Registrations);
+            Assert.Equal(new[] { "KR9876A", "UNRATED1" }, afterRemoval.Registrations);
             Assert.Equal(new[] { new RatingResponse("KR9876A", 9) }, afterRemoval.Ratings);
 
             var listed = await GetMediaByFileNameAsync(client, updatedFileName);

@@ -331,6 +331,7 @@ class ApiAdmin implements IApiMedia {
     DateTime? recordedAt,
     String? comment,
     required List<String> registrations,
+    required List<String> removedRegistrations,
     required List<RegistrationRating> ratings,
   }) async {
     throw UnimplementedError();
