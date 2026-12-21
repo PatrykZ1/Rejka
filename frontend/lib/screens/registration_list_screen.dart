@@ -308,12 +308,18 @@ class _RegistrationListScreenState extends State<RegistrationListScreen> {
                   LocationFilter(
                     point: locationPoint == null
                         ? null
-                        : LatLng(locationPoint!.latitude, locationPoint!.longitude),
+                        : LatLng(
+                            locationPoint!.latitude,
+                            locationPoint!.longitude,
+                          ),
                     radiusKm: radiusKm,
                     onPointChanged: (p) => setDialogState(() {
                       locationPoint = p == null
                           ? null
-                          : LocationPoint(latitude: p.latitude, longitude: p.longitude);
+                          : LocationPoint(
+                              latitude: p.latitude,
+                              longitude: p.longitude,
+                            );
                     }),
                     onRadiusChanged: (r) => setDialogState(() => radiusKm = r),
                   ),
