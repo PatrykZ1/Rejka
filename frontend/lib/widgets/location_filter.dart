@@ -8,6 +8,9 @@ class LocationFilter extends StatelessWidget {
   final ValueChanged<LatLng?> onPointChanged;
   final ValueChanged<double> onRadiusChanged;
 
+  static const int minRadiusKm = 1;
+  static const int maxRadiusKm = 20;
+
   const LocationFilter({
     super.key,
     required this.point,
@@ -34,9 +37,9 @@ class LocationFilter extends StatelessWidget {
         Text('Promień: ${radius.round()} km'),
         Slider(
           value: radius,
-          min: 1,
-          max: 100,
-          divisions: 99,
+          min: minRadiusKm.toDouble(),
+          max: maxRadiusKm.toDouble(),
+          divisions: maxRadiusKm - minRadiusKm,
           onChanged: onRadiusChanged,
         ),
         TextButton(
